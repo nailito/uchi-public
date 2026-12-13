@@ -39,8 +39,14 @@ jobs:
       - name: Check the live map without saving data
         if: inputs.check_only
         run: python -B collection.py --check-only
-      - name: Build and save to private storage
+      - name: Build and save when private storage is configured
         if: inputs.check_only != true
         env:
           DATA_TOKEN: ${{ secrets.UCHI_DATA_TOKEN }}
-        run: python -B collection.py
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule && -z "$DATA_TOKEN" ]]; then
+            echo "::warning::Temporary map only. Private snapshot not saved because UCHI_DATA_TOKEN is missing."
+            python -B collection.py --check-only
+          else
+            python -B collection.py
+          fi

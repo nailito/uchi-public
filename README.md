@@ -72,3 +72,5 @@ The separate **Build rental map** workflow runs on a standard Ubuntu runner in t
 The scheduled job uses a main-only environment named `collection`. Its `UCHI_DATA_TOKEN` must be restricted to the owner's private `uchi` repository with Contents read/write access. The workflow updates four files in a fast-forward commit on the existing `donnees` branch. No credentials are passed to the collectors. Keep write access to this project restricted and review workflow and dependency changes before merging them. Pull requests run synthetic tests only.
 
 For an authorised one-off integration check, select **Temporary live build** in the manual workflow. This uses the recent room listings window, skips private storage and discards results after validation.
+
+Until the secret is configured, scheduled builds run the same temporary check with a warning. A manual save request fails explicitly if the secret is missing. An invalid token never overwrites a previous snapshot.

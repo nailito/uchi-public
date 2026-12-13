@@ -61,6 +61,14 @@ For authorised use only, run the adapters in a dedicated private copy with Pytho
 
 ## Release boundary
 
-The public workflow runs tests and builds the synthetic demo on changes. Publishing the demo to GitHub Pages requires configuring Pages for Actions, setting the repository variable `PUBLISH_DEMO` to `yes`, and manually running the workflow on `main`. Only the generated demo directory is packaged. Production storage, collection and deployment credentials belong to a separate private environment. The optional Cloudflare access handler is tested against simulated requests.
+The demo workflow runs tests and builds the synthetic demo on changes. Publishing the demo to GitHub Pages requires configuring Pages for Actions, setting the repository variable `PUBLISH_DEMO` to `yes`, and manually running the workflow on `main`. Only the generated demo directory is packaged. Production snapshots stay in private storage. The optional Cloudflare access handler is tested against simulated requests.
 
 [Data sources, third-party notices and licensing](NOTICE.md) · [Public file manifest](public-files.txt)
+
+## Daily integration build
+
+The separate **Build rental map** workflow runs on a standard Ubuntu runner in this public project at 06:43 Europe/Paris. It restores a private snapshot, refreshes the two authorised sources, builds the map and exercises both search profiles. Only counts and fixed status messages are printed. Neither live catalogues nor the built map are uploaded as public artifacts. A failed build leaves the previous snapshot in place. Serving a new version on a protected production site is a separate operation.
+
+The scheduled job uses a main-only environment named `collection`. Its `UCHI_DATA_TOKEN` must be restricted to the owner's private `uchi` repository with Contents read/write access. The workflow updates four files in a fast-forward commit on the existing `donnees` branch. No credentials are passed to the collectors. Keep write access to this project restricted and review workflow and dependency changes before merging them. Pull requests run synthetic tests only.
+
+For an authorised one-off integration check, select **Temporary live build** in the manual workflow. This uses the recent room listings window, skips private storage and discards results after validation.

@@ -1,3 +1,4 @@
+.github/workflows/collection.yml
 .github/workflows/demo.yml
 .gitignore
 NOTICE.md
@@ -321,6 +322,7 @@ assets/suncalc.js
 build_demo.py
 carte.js
 chercher.cjs
+collection.py
 conditions_annonce.py
 dates_diffusion.py
 examples/routes.js
@@ -350,6 +352,7 @@ tests/test_adresses.cjs
 tests/test_chercher.cjs
 tests/test_collecte.py
 tests/test_collecte_colocs.py
+tests/test_collection.py
 tests/test_conditions_annonce.py
 tests/test_dates_diffusion.py
 tests/test_demo.py

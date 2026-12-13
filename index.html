@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193d36">
+  <title>Uchi · Locations à Paris</title>
+  <link rel="stylesheet" href="assets/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="personnel.css">
+  <link rel="stylesheet" href="metro-choix.css">
+  <link rel="stylesheet" href="adresse.css">
+  <script defer src="assets/leaflet.js"></script>
+  <script defer src="geographie.js"></script>
+  <script defer src="catalogue.js"></script>
+  <script defer src="catalogue-colocs.js"></script>
+  <script defer src="suivi-releves.js"></script>
+  <script defer src="releves-ui.js"></script>
+  <script defer src="assets/marche-metro.js"></script>
+  <script defer src="logements.js"></script>
+  <script defer src="assets/suncalc.js"></script>
+  <script defer src="ambiance.js"></script>
+  <script defer src="projection-pixel.js"></script>
+  <script defer src="assets/paris-pixel/manifest.js"></script>
+  <script defer src="assets/iso-cities-pixel.js"></script>
+  <script defer src="paris-pixel.js"></script>
+  <script defer src="rues-pixel.js"></script>
+  <script defer src="selection-locale.js"></script>
+  <script defer src="verification-source.js"></script>
+  <script defer src="personnel.js"></script>
+  <script defer src="metro-choix.js"></script>
+  <script defer src="adresses.js"></script>
+  <script defer src="adresse-ui.js"></script>
+  <script defer src="carte.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>uchi<span class="brand-dot">.</span></div>
+    <span class="mast-divider"></span><span class="mast-title">Ma carte des locations</span>
+    <button id="perso-open" type="button" aria-haspopup="dialog" aria-controls="perso-dialog">Ma sélection</button>
+    <button id="about-open" class="about-open" type="button"><span class="info-icon" aria-hidden="true">i</span> Sources<span class="wide"> et données</span></button>
+  </header>
+  <form id="filters" class="filters" aria-label="Filtres des annonces" autocomplete="off">
+    <div class="filter numeric">
+      <label for="budget">Budget maximum</label>
+      <span class="input-unit"><input type="number" id="budget" inputmode="decimal" step="any" min="0" placeholder="Sans limite" aria-label="Loyer mensuel maximum en euros"><b>€</b></span>
+      <label class="filter-option"><input id="strict-budget" type="checkbox" title="Avec un budget, garder seulement les loyers dont le total charges comprises est établi"> Charges comprises confirmées</label>
+    </div>
+    <label class="filter"><span>Localisation</span><select id="district" aria-label="Arrondissement"><option value="">Tout Paris</option></select></label>
+    <div class="filter numeric">
+      <label for="area" id="area-label">Surface minimum</label>
+      <span class="input-unit"><input type="number" id="area" min="0" inputmode="decimal" step="any" placeholder="Indifférente" aria-label="Surface minimum en mètres carrés"><b>m²</b></span>
+      <label class="filter-option" id="private-area-option"><input id="private-area" type="checkbox"> Surface privative</label>
+    </div>
+    <label class="filter filter-rooms">
+      <span>Pièces</span>
+      <select id="rooms" aria-label="Nombre de pièces">
+        <option value="">Toutes</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5+">5 et plus</option>
+      </select>
+    </label>
+    <label class="filter"><span>Logement</span><select id="kind" aria-label="Type de logement"><option value="">Tous les types</option><option value="entier">Logements entiers</option><option value="entier_colocation">Entiers, colocation acceptée</option><option value="colocation">Chambre en colocation</option><option value="chez_habitant">Chambre chez l’habitant</option><option value="chambre">Chambre</option><option value="indetermine">Type indéterminé</option></select></label>
+    <label class="filter filter-advertiser"><span>Annonceur</span><select id="advertiserType">
+      <option value="">Tous</option>
+      <option value="particulier">Particulier</option>
+      <option value="professionnel">Professionnel</option>
+      <option value="non_renseigne">Non renseigné</option>
+    </select></label>
+    <div class="filter-actions">
+      <div class="metro-filter">
+        <button type="button" id="metro-open" aria-expanded="false" aria-controls="metro-panel"><span class="metro-symbol" aria-hidden="true">M</span><span id="metro-label">Métro</span><i class="chevron"></i></button>
+        <section id="metro-panel" aria-label="Options de proximité du métro" hidden>
+          <h2>Proximité du métro</h2>
+          <label class="check"><input id="show-stations" type="checkbox"> Afficher les stations sur la carte</label>
+          <fieldset id="metro-lines"><legend>Lignes de métro</legend></fieldset>
+          <label class="stack">Ou une station précise<select id="station"><option value="">Toutes les stations</option></select></label>
+          <fieldset id="metro-mode" class="metro-mode">
+            <legend>Mesure de proximité</legend>
+            <label><input id="metro-mode-radius" name="metro-mode" type="radio" checked><span>Rayon en mètres</span></label>
+            <label><input id="metro-mode-walk" name="metro-mode" type="radio"><span>À pied jusqu’au métro</span></label>
+          </fieldset>
+          <div id="metro-radius-options">
+            <label class="stack">Rayon à vol d’oiseau<select id="radius"><option value="">Sans limite</option><option value="300">300 m maximum</option><option value="500">500 m maximum</option><option value="800">800 m maximum</option><option value="1000">1 km maximum</option></select></label>
+          </div>
+          <div id="metro-walk-options" hidden>
+            <label class="stack" for="metro-walk-minutes">Temps maximal à pied</label>
+            <span class="metro-minutes"><input id="metro-walk-minutes" type="number" min="0" step="any" inputmode="decimal" placeholder="Sans limite" aria-describedby="metro-walk-help"><span aria-hidden="true">min</span></span>
+            <p id="metro-walk-help">Trajet jusqu’à une entrée à 4,5 km/h, depuis une position précise. Quand seule la rue est connue, la fiche affiche une fourchette.</p>
+          </div>
+          <label class="check"><input id="include-approx" type="checkbox"> Inclure les positions approximatives</label>
+          <button id="metro-done" type="button" class="primary">Terminé</button>
+        </section>
+      </div>
+      <button type="button" id="reset" class="reset" hidden>Réinitialiser</button>
+    </div>
+  </form>
+  <main>
+    <section class="map-stage" aria-label="Carte de Paris">
+      <form id="adresse-recherche" role="search" aria-label="Adresse à Paris" autocomplete="off">
+        <span class="adresse-loupe" aria-hidden="true"></span>
+        <input id="adresse-input" type="text" role="combobox" aria-label="Rechercher une adresse à Paris"
+          placeholder="Rechercher une adresse à Paris" aria-autocomplete="list" aria-expanded="false"
+          aria-controls="adresse-suggestions" enterkeyhint="search" spellcheck="false">
+        <button id="adresse-effacer" type="button" aria-label="Effacer l’adresse et son repère" title="Effacer l’adresse" hidden>×</button>
+        <ul id="adresse-suggestions" role="listbox" aria-label="Adresses et voies à Paris" hidden></ul>
+        <p id="adresse-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      </form>
+      <button id="vers-annonces" type="button">Aller aux annonces</button>
+      <div id="map" aria-label="Carte interactive des locations à Paris"></div>
+      <label class="ambiance-control" title="Ambiance lumineuse de la carte">
+        <span class="ambiance-icon" aria-hidden="true"><i></i></span>
+        <select id="ambiance" aria-label="Ambiance lumineuse de la carte">
+          <option value="auto">Auto</option>
+          <option value="daylight">Jour</option>
+          <option value="dusk">Crépuscule</option>
+          <option value="night">Nuit</option>
+        </select>
+      </label>
+      <div class="map-tools">
+        <div class="zoom-tools"><button type="button" id="zoom-in" aria-label="Zoom avant" title="Zoom avant">+</button><button type="button" id="zoom-out" aria-label="Zoom arrière" title="Zoom arrière">−</button></div>
+        <button type="button" id="recenter" aria-label="Recentrer sur Paris" title="Recentrer sur Paris"><span class="target" aria-hidden="true"></span></button>
+      </div>
+      <button id="zone-visible" type="button" aria-pressed="false" title="Limiter les annonces à la zone visible" aria-label="Limiter les annonces à la zone visible"><span aria-hidden="true"></span> Zone visible</button>
+      <div class="map-key">
+        <span class="type-key"><i class="type-glyph type-entier" aria-hidden="true"></i> Entier</span>
+        <span class="type-key"><i class="type-glyph type-coloc" aria-hidden="true"></i> Coloc</span>
+        <span class="type-key"><i class="type-glyph type-chambre" aria-hidden="true"></i> Chambre</span>
+        <span class="type-key"><i class="type-glyph type-habitant" aria-hidden="true"></i> Chez l’habitant</span>
+        <span class="metro-key"><span class="key-station">M</span> Métro</span>
+        <span class="north-key" role="img" aria-label="Nord vers le haut à droite" title="Nord vers le haut à droite"><span aria-hidden="true">N</span><i aria-hidden="true"></i></span>
+      </div>
+      <div id="tile-notice" role="status" hidden>Fond pixel incomplet. Vérifie que tous les fichiers de la carte sont dans le dossier uchi.</div>
+    </section>
+    <aside class="results" aria-label="Résultats de recherche">
+      <div class="results-top">
+        <div class="results-heading"><h1>Locations à Paris</h1><p id="snapshot"></p></div>
+        <div class="results-bar"><strong id="result-count" aria-live="polite"></strong><select id="sort" aria-label="Trier les annonces"><option value="recent">Plus récentes</option><option value="price">Prix croissant</option><option value="area">Surface décroissante</option></select></div>
+        <div class="results-filter">
+          <label class="check"><input id="new-only" type="checkbox" form="filters"> Nouveautés du dernier relevé</label>
+          <label class="age-filter"><span>Ancienneté</span>
+            <select id="max-age" form="filters">
+              <option value="">Toutes les dates</option>
+              <option value="30">30 jours au plus</option>
+              <option value="90">90 jours au plus</option>
+              <option value="180">180 jours au plus</option>
+            </select>
+          </label>
+        </div>
+        <section id="consultation" aria-label="Nouveautés depuis ma dernière consultation" hidden>
+          <strong id="consultation-name"></strong>
+          <span class="consultation-mode"> · Depuis ma dernière consultation</span>
+          <div class="consultation-actions">
+            <button type="button" id="consultation-mark">Marquer comme consulté</button>
+            <button type="button" id="consultation-close">Quitter la revue</button>
+          </div>
+        </section>
+        <div id="result-precision" aria-live="polite" hidden></div>
+        <div id="zone-summary" hidden><span>Dans la zone visible</span><button id="zone-all" type="button">Tout Paris</button></div>
+        <div id="selection-bar" hidden><span>Sélection sur la carte</span><button id="clear-selection" type="button">Tout revoir</button></div>
+      </div>
+      <div id="list-scroll" class="list-scroll"><div id="cards"></div><button id="more" type="button" class="more" hidden>Afficher la suite</button></div>
+    </aside>
+  </main>
+  <button id="mobile-toggle" type="button">Voir la liste</button>
+  <dialog id="perso-dialog" aria-labelledby="perso-title">
+    <div class="dialog-head"><h2 id="perso-title">Ma sélection</h2><button class="close" id="perso-close" type="button" aria-label="Fermer">×</button></div>
+    <div class="perso-switch" role="group" aria-label="Afficher dans ma sélection">
+      <button id="perso-tab-searches" type="button" aria-pressed="true" aria-controls="perso-searches">Recherches</button>
+      <button id="perso-tab-favorites" type="button" aria-pressed="false" aria-controls="perso-favorites">Favoris</button>
+      <button id="perso-tab-hidden" type="button" aria-pressed="false" aria-controls="perso-hidden">Masquées</button>
+    </div>
+    <section id="perso-searches" aria-label="Recherches enregistrées">
+      <label for="perso-select">Recherche enregistrée</label>
+      <div class="perso-line">
+        <select id="perso-select"></select><button id="perso-apply" type="button" class="perso-main">Appliquer</button>
+      </div>
+      <div class="perso-actions"><button id="perso-update" type="button">Remplacer par mes filtres actuels</button><button id="perso-delete" type="button">Supprimer</button></div>
+      <button id="perso-consultation" class="perso-consultation" type="button">Nouveautés depuis ma dernière consultation</button>
+      <form id="perso-create">
+        <label for="perso-name">Enregistrer les filtres actuels sous un nouveau nom</label>
+        <div class="perso-line"><input id="perso-name" type="text" placeholder="Nom de la recherche" maxlength="80" required><button id="perso-save" type="submit" class="perso-main">Enregistrer</button></div>
+      </form>
+    </section>
+    <section id="perso-favorites" aria-label="Comparaison des favoris" hidden></section>
+    <section id="perso-hidden" aria-label="Annonces masquées" hidden></section>
+    <p id="perso-storage"></p>
+    <details class="perso-backup"><summary>Exporter ou importer ma sélection</summary>
+      <p>L’import met à jour les recherches du même nom et ajoute les favoris, leurs notes et les annonces masquées à la sélection.</p>
+      <div class="perso-actions"><button type="button" id="perso-export">Exporter un fichier</button><button type="button" id="perso-import">Importer un fichier</button></div>
+      <input type="file" id="perso-file" accept="application/json,.json" hidden>
+    </details>
+    <p id="perso-status" role="status" aria-live="polite"></p>
+  </dialog>
+  <dialog id="source-check" aria-labelledby="source-check-title">
+    <div class="dialog-head">
+      <h2 id="source-check-title">Fiche d’origine</h2>
+      <button class="close" id="source-check-close" type="button" aria-label="Fermer">×</button>
+    </div>
+    <p id="source-check-status" role="status"></p>
+    <p id="source-check-observation-status" role="status" hidden></p>
+    <p id="source-check-info" hidden>Une fiche affichée ne garantit pas que le logement est libre.</p>
+    <div class="source-check-actions">
+      <a id="source-check-link" target="_blank" rel="noopener noreferrer"></a>
+      <button id="source-check-retry" class="perso-main" type="button">Vérifier à nouveau</button>
+    </div>
+    <form id="source-check-observation" hidden>
+      <fieldset>
+        <legend>Ce que la fiche indique</legend>
+        <label><input type="radio" name="observation" value="displayed" required> Fiche affichée</label>
+        <label><input type="radio" name="observation" value="withdrawn"> Expiration ou retrait indiqué</label>
+      </fieldset>
+      <div class="source-check-actions">
+        <button class="perso-main" type="submit">Enregistrer l’observation</button>
+        <button id="source-check-observation-clear" type="button" class="perso-remove" hidden>Effacer l’observation</button>
+      </div>
+    </form>
+    <p id="source-check-help" hidden></p>
+    <details id="source-check-manual" hidden>
+      <summary>Analyser une page enregistrée</summary>
+      <p>Ouvre la fiche chez le diffuseur, enregistre-la au format HTML dans ton navigateur, puis sélectionne ce fichier.</p>
+      <label for="source-check-file">Page HTML de la fiche</label>
+      <input id="source-check-file" type="file" accept="text/html,.html,.htm">
+    </details>
+  </dialog>
+  <dialog id="about"><div class="dialog-head"><h2>Sources et données</h2><button type="button" class="close" id="about-close" aria-label="Fermer">×</button></div><div id="about-body"></div></dialog>
+  <noscript>Active JavaScript pour afficher la carte et ses annonces.</noscript>
+</body>
+</html>

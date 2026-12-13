@@ -1,0 +1,66 @@
+# Uchi | Finding a rental near the Paris Métro
+
+A room in a shared apartment can be listed with the floor area of the entire flat. A station across the river may look close even when the nearest bridge is several blocks away. Uchi puts monthly cost, usable space and walking access to the Métro on the same map.
+
+## Try it locally
+
+Use Python 3.12+ on macOS or Linux. The interface is in French. The demo builds from bundled geographic data and eight fictional rentals. It runs offline after checkout, with no account, API key or cloud service required.
+
+```sh
+python3 -B build_demo.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory demo
+```
+
+Open [the map](http://127.0.0.1:8080/). Choose **Chambre en colocation**, enter **800** under **Budget maximum**, then try **Métro** and **À pied jusqu’au métro**. Compare the rooms in **Ma sélection**. The build creates a fresh directory and refuses to replace an existing one. Serve only that directory.
+
+With Node.js 24 you can query the same examples from a second terminal.
+
+```sh
+node chercher.cjs --liste
+node chercher.cjs Coloc --tri price --nombre 3
+```
+
+The example results are ordered by monthly rent. Three of the four rooms cost at most €800. The examples include a missing route so the interface can show incomplete coverage. Saved searches, hidden listings, notes and favourites use browser storage in this demo.
+
+## How it works
+
+| Stage | Implementation | Decision it supports |
+| --- | --- | --- |
+| Acquisition | Python adapters for Casanea and La Carte des Colocs, pagination checks and separate snapshots | Keep the latest successful observation when retrieval fails |
+| Normalisation | Rules for charges, rent period, accommodation type, room size and application conditions | Compare monthly rent on a consistent basis |
+| Location | Local Base Adresse Nationale lookup by street, district and house number | Distinguish a reported position from a street estimate |
+| Routing | OpenStreetMap walking graph and Île-de-France Mobilités entrances | Filter by walking time to a station or a set of lines |
+| Exploration | Leaflet, Canvas, a local address index and shared JavaScript filters | Move from a city overview to street detail, or query the same data in Node.js |
+
+The optional acquisition pipeline writes local snapshots. It tracks first and last observations, new listings and comparable rent reductions. Partial coverage is distinguished from confirmed removal. The demo builds its own examples independently of these files. Its dates and novelty flags are illustrative.
+
+### Distance and uncertainty
+
+The radius filter measures straight-line distance to a station point. Walking estimates use pedestrian-accessible ways and station entrances open for entry. A spatial index connects positions to nearby edges. SciPy computes shortest paths on a sparse graph. Duration assumes 4.5 km/h. For an approximate street location, the pipeline samples addresses along the street and reports a range. A threshold can therefore match every sampled position or just some of them.
+
+An unconnected position has no estimate. The model omits platform access, waiting time and live closures. Street samples approximate a range and the source can mention a street other than the property's actual location. Listings can remain online after a rental is taken.
+
+## Reproduce the analysis
+
+The default tests use synthetic rental inputs, local geographic references and a simulated storage service.
+
+```sh
+python3 -B -m unittest discover -s tests
+node --test tests/*.cjs
+```
+
+To recompute the example routes, install [uv](https://docs.astral.sh/uv/) and run this after building the demo. The first run downloads NumPy, SciPy, Shapely and pyosmium. It reads no rental websites.
+
+```sh
+uv run --no-project --python 3.12 --script preparer_marche_metro.py assets/marche-metro.osm.pbf \\
+  --idfm assets/marche-metro-idfm.json.gz --catalogue demo/catalogue.js \\
+  --colocs demo/catalogue-colocs.js --sortie demo/assets/marche-metro.js
+```
+
+For authorised use only, run the adapters in a dedicated private copy with Python, curl and uv. `python3 actualiser.py --veille` runs one collection cycle. It does not install a scheduler. The upstream HTML and access policies can change. Run `node chercher.cjs Coloc --catalogue .` inside that private copy to query the results. Keep exports, real data and credentials outside public repositories. No permission granted to one operator transfers to others.
+
+## Release boundary
+
+The public workflow runs tests and builds the synthetic demo on changes. Publishing the demo to GitHub Pages requires configuring Pages for Actions, setting the repository variable `PUBLISH_DEMO` to `yes`, and manually running the workflow on `main`. Only the generated demo directory is packaged. Production storage, collection and deployment credentials belong to a separate private environment. The optional Cloudflare access handler is tested against simulated requests.
+
+[Data sources, third-party notices and licensing](NOTICE.md) · [Public file manifest](public-files.txt)

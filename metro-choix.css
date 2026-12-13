@@ -1,0 +1,45 @@
+#metro-panel{
+  width:min(340px,calc(100vw - 24px));
+  max-height:calc(100dvh - 155px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#metro-lines{
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:4px;
+  border:0;
+  padding:0;
+  margin:15px 0 0;
+  min-width:0;
+}
+#metro-lines legend{font-size:.79rem;font-weight:600;color:var(--quiet);padding:0 0 5px}
+#metro-lines label{position:relative;cursor:pointer}
+#metro-lines input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#metro-lines span{
+  display:grid;place-items:center;min-height:30px;font-weight:650;font-size:.81rem;
+  color:var(--ink);border:1px solid var(--faint);border-radius:5px;background:#fff;
+}
+#metro-lines input:checked+span{color:white;background:var(--ink);border-color:var(--ink)}
+#metro-lines input:focus-visible+span{outline:2px solid #a34a34;outline-offset:1px}
+.metro-mode{display:flex;gap:4px;padding:3px;margin:12px 0 0;border:1px solid var(--faint);border-radius:8px;background:var(--pale)}
+.metro-mode legend{font-size:.79rem;font-weight:600;color:var(--quiet);padding:0 3px}
+.metro-mode label{position:relative;flex:1;cursor:pointer}
+.metro-mode input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.metro-mode label span{display:grid;place-items:center;min-height:34px;padding:4px 5px;text-align:center;border-radius:5px;font-size:.81rem;font-weight:650}
+.metro-mode input:checked+span{background:var(--ink);color:#fff}
+.metro-mode input:focus-visible+span{outline:2px solid #a34a34;outline-offset:1px}
+#metro-walk-options .stack{margin-bottom:5px}
+.metro-minutes{display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid #cbd3c8;border-radius:5px;background:#fff;font-size:.87rem;color:var(--quiet)}
+.metro-minutes input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:inherit}
+.metro-minutes:focus-within{outline:2px solid #a34a34;outline-offset:1px}
+.metro-minutes input:focus{outline:none}
+#metro-label{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:761px){#metro-label{max-width:13ch}}
+@media(max-width:760px),(max-height:550px){
+  #metro-panel{
+    position:fixed;left:8px;right:auto;top:auto;bottom:8px;margin:0;
+    max-height:calc(100dvh - 16px);width:min(360px,calc(100vw - 16px));
+  }
+  #metro-lines span{min-height:36px}
+}

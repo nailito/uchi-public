@@ -1,0 +1,43 @@
+name: Test and build the synthetic map
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: python3 -B -m unittest discover -s tests
+      - run: node --test tests/*.cjs
+      - run: python3 -B build_demo.py
+      - run: node chercher.cjs Coloc --nombre 1 > /dev/null
+      - name: Package demo on explicit release only
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.PUBLISH_DEMO == 'yes'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: demo
+          retention-days: 1
+
+  publish:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.PUBLISH_DEMO == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

@@ -1,0 +1,50 @@
+#perso-open{margin-left:auto;white-space:nowrap;color:inherit;font-weight:650;font-size:.88rem;padding:7px 12px;border:1px solid #8a9e90;border-radius:6px}
+#perso-open:hover{background:#2b5045}
+#perso-open+.about-open{margin-left:0}
+#perso-dialog{width:min(810px,calc(100vw - 24px));max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+#perso-dialog .dialog-head h2{margin-bottom:0}
+.perso-switch{display:flex;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--faint);margin:14px 0 19px}
+.perso-switch button{font-weight:600;color:var(--quiet);padding:7px 1px;border-bottom:2px solid transparent}
+.perso-switch button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+#perso-searches{max-width:530px}
+#perso-searches label{font-size:.85rem;font-weight:600}
+.perso-line{display:flex;align-items:stretch;gap:7px;margin:6px 0}
+.perso-line input,.perso-line select{flex:1 1 0;min-width:0;width:100%;margin:0;border:1px solid #aebdae;background:white;color:var(--text);border-radius:5px;padding:8px 10px}
+.perso-line select{background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='none' stroke='%2343564d' stroke-width='1.5' d='m1 1 5 5 5-5'/%3E%3C/svg%3E") right 10px center/12px no-repeat;padding-right:28px}
+.perso-main{background:var(--ink);color:white;border-radius:5px;padding:8px 13px;font-size:.88rem;font-weight:650}
+.perso-actions{display:flex;flex-wrap:wrap;gap:5px 16px}
+.perso-actions button,.perso-remove{padding:4px 0;text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-size:.8rem}
+#perso-create{margin:19px 0}
+#perso-storage,#perso-status,.perso-backup p{font-size:.82rem;color:var(--quiet);margin:13px 0 5px}
+#perso-status:empty{margin:0}
+.perso-backup{border-top:1px solid var(--faint);margin-top:14px;padding-top:10px;font-size:.85rem}
+.perso-backup summary{cursor:pointer}
+.perso-backup summary:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.perso-table-scroll{overflow-x:auto;max-height:48dvh}
+#perso-favorites table{border-collapse:separate;border-spacing:0;min-width:545px;width:100%;font-size:.81rem;text-align:left}
+#perso-favorites th,#perso-favorites td{padding:8px 10px;border-bottom:1px solid var(--faint);vertical-align:top}
+#perso-favorites thead th{background:var(--paper);color:var(--quiet);position:sticky;top:0;font-weight:650}
+#perso-favorites tbody th{width:28%;font-weight:600}
+#perso-favorites td{width:24%}
+#perso-favorites small{display:block;font-size:.75rem;font-weight:400;color:var(--quiet);margin-top:3px}
+#perso-favorites .perso-archived{font-style:italic}
+.perso-favorite-button{color:var(--ink);font-size:.78rem;line-height:1.2;font-weight:600;display:inline-flex;align-items:center;gap:4px;padding:5px 2px}
+.perso-favorite-button[aria-pressed=true]{color:#923e30}
+.favorite-symbol{font-size:1.1rem;line-height:1}
+.listing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.perso-hide,.perso-restore,.perso-note summary,.perso-clear-note{font-size:.8rem;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.perso-hidden-list{list-style:none;padding:0;margin:0;font-size:.88rem}
+.perso-hidden-list li{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--faint)}
+.perso-hidden-list li>:first-child{min-width:0;overflow-wrap:anywhere}
+.perso-restore{flex:none}
+#perso-favorites .perso-note-cell{padding-top:2px}
+.perso-note{max-width:min(480px,calc(100vw - 106px))}
+.perso-note-text{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.perso-note summary{width:fit-content;cursor:pointer}
+.perso-note textarea{display:block;width:100%;margin:4px 0 7px;padding:7px 8px;border:1px solid #aebdae;border-radius:5px;resize:vertical;font:inherit;color:var(--text);background:white}
+.perso-note-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+@media(max-width:620px){
+  .mast .mast-title,.mast .mast-divider{display:none}
+  #perso-open{font-size:.8rem;padding:7px 9px}
+  #perso-dialog{padding:16px}
+}

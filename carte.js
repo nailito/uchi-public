@@ -795,7 +795,7 @@
     filterChanged();
   }
   const personnel = window.UchiPersonnel.create({readSearch,applySearch,listings,metroNote,tracking,sourceVerification,typeBadge,advertButton,releves,
-    // Les favoris et les annonces masquées se partagent depuis le site en ligne. Sur le Mac, Uchi.app garde sa sélection à part.
+    // Les favoris et les annonces masquées se partagent depuis le site en ligne, pas depuis une copie ouverte en local.
     partage:!catalogue.demo && location.protocol !== "file:" && location.hostname !== "127.0.0.1",
     onHiddenChange:hiddenChanged,onConsultationChange});
   const initialReview = personnel.openReview, initialCriteria = personnel.searches.get(initialReview);

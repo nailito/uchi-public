@@ -341,6 +341,7 @@ preparer_fond_paris.py
 preparer_marche_metro.py
 projection-pixel.js
 public-files.txt
+publish.py
 releves-ui.js
 rues-pixel.js
 scrapper.py
@@ -362,6 +363,7 @@ tests/test_fond_pixel.cjs
 tests/test_metro.cjs
 tests/test_pieces.cjs
 tests/test_projection.cjs
+tests/test_publish.py
 tests/test_releves.cjs
 tests/test_selection_locale.cjs
 tests/test_suivi.cjs

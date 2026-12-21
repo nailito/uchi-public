@@ -4,6 +4,7 @@ import base64
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ FILES = {
     "suivi-releves.js": "UchiSuiviReleves",
 }
 BRANCH = "donnees"
+NOT_FOUND = "<!doctype html><meta charset=utf-8><title>Uchi</title><p>Page introuvable.</p>\n"
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -89,7 +91,8 @@ def decode(raw, name):
     return data
 
 
-def build(root, store):
+def build(root, store, output=None):
+    """Save and assemble the map. False when a source failed and kept its previous listings."""
     state = store.restore(root) if store else None
     # Keep network responses, exceptions and URLs out of public workflow logs.
     args = [sys.executable, "-B", "actualiser.py"]
@@ -97,7 +100,8 @@ def build(root, store):
         args.append("--veille")
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TMPDIR") if k in os.environ}
     run = subprocess.run(args, cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if run.returncode:
+    # A failed source keeps its last valid snapshot, so the other one is still worth saving.
+    if run.returncode and not store:
         raise RuntimeError("Collection failed")
     with tempfile.TemporaryDirectory() as folder:
         site = Path(folder)
@@ -109,19 +113,24 @@ def build(root, store):
                 print(name, len(data["listings"]), flush=True)
             (site / name).write_bytes(raw)
         (site / "_worker.js").write_bytes((root / "acces.mjs").read_bytes())
+        (site / "404.html").write_text(NOT_FOUND, encoding="utf-8")
         for profile in ("Appartement", "Coloc"):
             subprocess.run(["node", "chercher.cjs", profile, "--catalogue", str(site), "--nombre", "1"],
                            cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if output:
+            shutil.copytree(site, output)
     if store:
         store.save(root, *state)
-        print("Private snapshot saved")
+        print("Private snapshot saved", flush=True)
     else:
         print("Temporary build only. No private write.")
+    return not run.returncode
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check-only", action="store_true")
+    parser.add_argument("--output", type=Path, help="New directory for the map to publish")
     args = parser.parse_args()
     if os.environ.get("GITHUB_ACTIONS") != "true":
         sys.exit("Use a fresh GitHub-hosted runner")
@@ -133,6 +142,11 @@ if __name__ == "__main__":
     except Exception:
         sys.exit("Private store access failed")
     try:
-        build(ROOT, private)
+        complete = build(ROOT, private, args.output)
     except Exception:
         sys.exit("Map build or snapshot failed. No raw diagnostics in public logs.")
+    if not complete:
+        print("::warning::A source failed and kept its previous listings.")
+        if summary := os.environ.get("GITHUB_OUTPUT"):
+            with open(summary, "a", encoding="utf-8") as file:
+                file.write("incomplete=true\n")

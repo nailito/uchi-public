@@ -71,7 +71,7 @@ test("les pages couvrent chaque annonce visible une seule fois et restent légè
 });
 
 test("une fiche garde les inconnues à null, sans nom ni coordonnées d’annonceur", t => {
-  const {lire,sortie} = preparer(t,[logement("a",900,{advertiser:"Prénom Privé",title:"Studio 06 12 34 56 78",chargeStatus:null,
+  const {lire,sortie} = preparer(t,[logement("a",900,{advertiser:"Prénom Privé",title:"Studio 06 12 34 56 78 ou (33)612345678 ou zero612345678",chargeStatus:null,
     rentIncludingCharges:null,details:{floor:{value:2,quote:"au 2e étage"}}})]);
   const [fiche] = lire("annonces/entiers/18-1.json").annonces;
   assert.equal(fiche.loyerMensuel,900);
@@ -80,7 +80,7 @@ test("une fiche garde les inconnues à null, sans nom ni coordonnées d’annonc
   assert.deepEqual(fiche.etage,{valeur:2,phrase:"au 2e étage"});
   for (const champ of ["ascenseur","toilettesSurPalier","disponibleLe","dpe","visale","residencePrincipaleAcceptee","charges"]) assert.equal(fiche[champ],null,champ);
   const tout = fs.readFileSync(path.join(sortie,"annonces/entiers/18-1.json"),"utf8");
-  assert.doesNotMatch(tout,/Prénom Privé|06 12/);
+  assert.doesNotMatch(tout,/Prénom Privé|06 12|612345678/);
 });
 
 test("le profil écarte selon l’obligatoire et garde les charges inconnues à vérifier", t => {

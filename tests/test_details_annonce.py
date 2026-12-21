@@ -115,6 +115,8 @@ class DetailsTest(unittest.TestCase):
         self.check("agencyFees", [
             ("Honoraires à la charge du locataire : 345,50 € TTC dont 60 € d'état des lieux.", 345.5),
             ("Honoraires de 12 €/m² maximum.", None),
+            ("Complément de loyer : Aucun Honoraires locataire : 15,13 € TTC / m²", None),
+            ("Honoraires de location 12 % du loyer annuel 2.000 €/mois", None),
             ("Honoraires locataire 15 € TTC / m².", None),
             ("Sans frais d'agence.", (0,)),
             ("Trouvez votre recherche de logement, entre particuliers et sans frais d'agence.", None),
@@ -124,6 +126,8 @@ class DetailsTest(unittest.TestCase):
             ("Dépôt de garantie : 1 850 €", 1850),
             ("Dépôt de garantie : 1.850,50 €", 1850.5),
             ("Dépôt de garantie d'un mois.", None),
+            ("Dépôt de garantie 3 €.", None),
+            ("Dépôt de garantie : 0 €.", (0,)),
         ])
 
     def test_quotes_never_carry_contacts(self):
@@ -135,6 +139,9 @@ class DetailsTest(unittest.TestCase):
     def test_disguised_phone_numbers_are_removed_but_dates_stay(self):
         quote = read_details("", "SMS au 06.12.34 /56 78 2e étage", None)["floor"]["quote"]
         self.assertNotIn("56", quote)
+        for number in ("(33)612345678", "(+33) 6 12 34 56 78", "0033612345678", "zero612345678", "Zéro 6 12 34 56 78"):
+            quote = read_details("", f"2e étage {number}", None)["floor"]["quote"]
+            self.assertEqual(quote, "2e étage [coordonnée retirée]")
         self.assertIn("05/01/2027", read_details("", "Disponible le 05/01/2027 1200 €", None)["availableFrom"]["quote"])
 
     def test_silence_adds_nothing(self):

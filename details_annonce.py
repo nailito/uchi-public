@@ -12,7 +12,8 @@ PER_SQUARE_METRE = r"(?!\s*(?:TTC\s*)?(?:/|par|le|du)\s*m(?:²|2|[èe]tre))"
 # Reste dans la phrase, sans s’arrêter au point d’un montant.
 NEAR = r"(?:[^.!?\n]|\.(?=\d))"
 # Les séparateurs fantaisistes d’un numéro sont acceptés, une date complète est laissée en place.
-CONTACT = re.compile(r"\S+@\S+|(?!\d{2}/\d{2}/\d{4})(?:\+33|(?<![\d/])\b0)\s?\(?0?\)?\s?[1-9](?:[\s./\-]{0,3}\d{2}){4}\b")
+CONTACT = re.compile(r"\S+@\S+|(?!\d{2}/\d{2}/\d{4})(?:\(?\+33\)?|\(33\)|\b0033|(?<![\d/])\b0|\b[Zz][ée]ro)"
+                     r"\s?\(?0?\)?\s?[1-9](?:[\s./\-]{0,3}\d{2}){4}\b")
 MONTHS = {name: rank for rank, names in enumerate((
     ("janvier",), ("février", "fevrier"), ("mars",), ("avril",), ("mai",), ("juin",), ("juillet",), ("août", "aout"),
     ("septembre",), ("octobre",), ("novembre",), ("décembre", "decembre")), 1) for name in names}
@@ -125,8 +126,9 @@ NO_FIXED_TERM = pattern(r"\bCDI (?:uniquement|exig|obligatoire|exclusi|requis|im
                         r"|\b(?:uniquement|exclusivement|seulement)\b[^.!?\n]{0,25}\bCDI\b"
                         r"|\b(?:pas de|sans|hors) CDD\b|\bCDD (?:non accept|refus|exclu)")
 FIXED_TERM = pattern(r"\bCDD\b[^.!?\n]{0,30}\b(?:accept|bienvenu|possible|ok\b)|\baccept\w*[^.!?\n]{0,60}\bCDD\b")
-NO_FEES = pattern(r"\b(?:sans|aucuns?|pas de|z[ée]ro) (?:frais d'agence|honoraires?)\b")
-FEES = pattern(rf"\b(?:honoraires?|frais d'agence)\b[^.!?\n€]{{0,60}}?{EURO}{PER_SQUARE_METRE}")
+# « Complément de loyer : Aucun Honoraires… » : ce « aucun » répond à la rubrique précédente.
+NO_FEES = pattern(r"\b(?:sans|(?<!:)(?<!: )aucuns?|pas de|z[ée]ro) (?:frais d'agence|honoraires?)\b")
+FEES = pattern(rf"\b(?:honoraires?|frais d'agence)\b[^.!?\n€]{{0,60}}?{EURO}{PER_SQUARE_METRE}(?!\s*(?:/|par)\s*mois)")
 ADVERT = pattern(r"recherche|certifi[ée]|comment [çc]a marche|/ ?mois, sans engagement")
 DEPOSIT = pattern(rf"\bd[ée]p[ôo]t de garantie\b[^.!?\n€]{{0,40}}?{EURO}{PER_SQUARE_METRE}")
 
@@ -160,7 +162,8 @@ def read_details(title, body, published=None):
         details["agencyFees"] = found(text, match, 0)
     elif match := FEES.search(text):
         details["agencyFees"] = found(text, match, amount(match))
-    if match := DEPOSIT.search(text):
+    # Quelques euros de dépôt sont une faute de saisie.
+    if (match := DEPOSIT.search(text)) and not 0 < amount(match) < 50:
         details["deposit"] = found(text, match, amount(match))
     return {field: detail for field, detail in details.items() if detail}
 

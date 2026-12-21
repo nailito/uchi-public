@@ -1,11 +1,12 @@
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
+from http.client import IncompleteRead
 from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import actualiser
 import scrapper
@@ -284,6 +285,24 @@ class ColocsTest(unittest.TestCase):
             self.assertEqual(lues, {"a", "b", "c"})
             self.assertIn("reprendre au prochain passage", erreurs.getvalue())
             self.assertEqual(passage(Session([a, c]))[0], {"a", "c"})
+
+    def test_une_coupure_pendant_la_lecture_est_retentee(self):
+        def session(*lectures):
+            session = scrapper.Session(delai=0)
+            session.opener = MagicMock()
+            reponse = session.opener.open.return_value.__enter__.return_value
+            reponse.status = 200
+            reponse.read.side_effect = lectures
+            return session
+
+        coupures = (TimeoutError("The read operation timed out"), ConnectionResetError("coupée"), IncompleteRead(b""))
+        with patch.object(scrapper.time, "sleep"):
+            for coupure in coupures:
+                with self.subTest(coupure=coupure):
+                    self.assertEqual(session(coupure, coupure, b"page")._lire("https://example.test/"), (200, "page"))
+                    # Une coupure qui dure devient une erreur du collecteur, qui laisse passer le relevé du jour.
+                    with self.assertRaises(scrapper.Erreur):
+                        session(coupure, coupure, coupure)._lire("https://example.test/")
 
     def test_regle_de_prix_appliquee_au_catalogue_existant(self):
         nuit = {**result("nuit"), "cost_total_rent": 60, "description": "60 euros la nuit."}

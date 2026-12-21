@@ -14,7 +14,7 @@ const OCTETS_MAX = 100_000;
 const NOUVEAUTES_HEURES = 72;
 const NOMS = {casanea:"Casanea",colocs:"La Carte des Colocs",gensdeconfiance:"Gens de Confiance",leboncoin:"Leboncoin",seloger:"SeLoger"};
 const ECARTEES = {abonnementObligatoire:"paidAccess",residencePrincipaleExclue:"leaseAccess",pasRevueParCasaneaDepuis30Jours:"staleAccess"};
-const COORDONNEES = /\S+@\S+|(?:\+33|\b0)\s?\(?0?\)?\s?[1-9](?:[\s.-]?\d{2}){4}\b/g;
+const COORDONNEES = /\S+@\S+|(?!\d{2}\/\d{2}\/\d{4})(?:\+33|(?<![\d\/])\b0)\s?\(?0?\)?\s?[1-9](?:[\s./-]{0,3}\d{2}){4}\b/g;
 const masquer = texte => texte == null ? null : texte.replace(COORDONNEES,"[coordonnée retirée]");
 const ORIGINES = {
   observe:"Repris du site : titre, prix affiché, surfaces, pièces, meublé, code postal, lien et dates de publication.",
@@ -24,7 +24,7 @@ const ORIGINES = {
 };
 const DETAILS = {etage:"floor",ascenseur:"elevator",toilettesSurPalier:"sharedToilet",disponibleLe:"availableFrom",dpe:"energy",
   visale:"visale",garant:"guarantor",cdd:"fixedTerm",honoraires:"agencyFees",depotDeGarantie:"deposit"};
-const VALEURS = {immediate:"immédiatement",required:"exigé",not_required:"non exigé"};
+const VALEURS = {immediate:"immédiatement",required:"exigé",not_required:"non exigé",not_accepted:"non accepté"};
 
 const arrondi = (valeur, pas = 1) => Math.round(valeur * pas) / pas;
 const iso = instant => Number.isFinite(instant) ? new Date(instant).toISOString() : null;

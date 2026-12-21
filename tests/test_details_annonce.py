@@ -26,6 +26,8 @@ class DetailsTest(unittest.TestCase):
             ("Immeuble de 6 étages avec gardien.", None),
             ("Local vélo au rez-de-chaussée.", None),
             ("Au dernier étage.", None),
+            ("Studio au 5ᵉ étage.", 5),
+            ("Copropriété avec rez de jardin partagé.", None),
             ("Chambre au 2ème étage, salon au 1er étage.", None),
             ("Dans une résidence, laverie au rez-de-chaussée.", None),
         ])
@@ -49,12 +51,18 @@ class DetailsTest(unittest.TestCase):
             ("Pas de toilettes sur le palier.", (False,)),
             ("Colocation, WC partagés.", None),
             ("Deux appartements sur le palier.", None),
+            ("Les toilettes, situées sur le palier, sont privatives.", True),
+            ("Deux WC communs sur le palier.", True),
+            ("Salle de bains avec WC et un débarras sur le palier.", (False,)),
+            ("Salle d'eau WC + une annexe située sur le palier.", None),
+            ("Salle d'eau avec WC. Autre WC sur le palier.", (None,)),
         ])
 
     def test_availability(self):
         self.check("availableFrom", [
             ("Disponible immédiatement.", "immediate"),
             ("Libre de suite.", "immediate"),
+            ("DISPONIBLE MAINTENANT", "immediate"),
             ("Disponible à partir du 5 janvier 2027.", "2027-01-05"),
             ("Disponible le 05/01/2027", "2027-01-05"),
             ("Libre au 1er février.", "2027-02-01"),
@@ -83,10 +91,17 @@ class DetailsTest(unittest.TestCase):
             ("Visale non acceptée.", (False,)),
             ("Pas de Visale.", (False,)),
             ("Garantie Visale.", (None,)),
+            ("Pas d'APL ni de Visale.", (False,)),
         ])
         self.check("guarantor", [
             ("Garant exigé.", "required"),
             ("Aucun garant demandé.", "not_required"),
+            ("Pas de garant nécessaire.", "not_required"),
+            ("Pas besoin de garant, on me le demande souvent.", "not_required"),
+            ("Aucun garant accepté.", "not_accepted"),
+            ("Pas de garants ni de caution bancaire possibles.", "not_accepted"),
+            ("Aucun garant ne pourra être accepté.", "not_accepted"),
+            ("Trois fois le loyer, sans garant (garant accepté pour les étudiants).", (None,)),
             ("Dépôt de garantie : 900 €", None),
         ])
         self.check("fixedTerm", [
@@ -102,9 +117,12 @@ class DetailsTest(unittest.TestCase):
             ("Honoraires de 12 €/m² maximum.", None),
             ("Honoraires locataire 15 € TTC / m².", None),
             ("Sans frais d'agence.", (0,)),
+            ("Trouvez votre recherche de logement, entre particuliers et sans frais d'agence.", None),
+            ("Les locations sont certifiées sans frais d'agence. Comment ça marche ?", None),
         ])
         self.check("deposit", [
             ("Dépôt de garantie : 1 850 €", 1850),
+            ("Dépôt de garantie : 1.850,50 €", 1850.5),
             ("Dépôt de garantie d'un mois.", None),
         ])
 
@@ -113,6 +131,11 @@ class DetailsTest(unittest.TestCase):
         quote = details["sharedToilet"]["quote"]
         self.assertNotIn("06 12", quote)
         self.assertNotIn("@", quote)
+
+    def test_disguised_phone_numbers_are_removed_but_dates_stay(self):
+        quote = read_details("", "SMS au 06.12.34 /56 78 2e étage", None)["floor"]["quote"]
+        self.assertNotIn("56", quote)
+        self.assertIn("05/01/2027", read_details("", "Disponible le 05/01/2027 1200 €", None)["availableFrom"]["quote"])
 
     def test_silence_adds_nothing(self):
         self.assertEqual(read_details("Studio", "Beau studio lumineux.", "2026-12-10"), {})

@@ -201,3 +201,9 @@ dialog{color:var(--text);background:var(--paper);width:min(460px,calc(100vw - 28
 .results-filter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
 .age-filter{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--quiet)}
 .age-filter select{font-size:.8rem;font-weight:600;color:var(--ink)}
+/* Annonces superposées : la barre reste au bas de la fiche, donc sous le doigt d’une annonce à l’autre. */
+.pile{position:sticky;bottom:0;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--faint);background:#fff;text-align:center}
+.pile button{height:44px;padding:0;border:1px solid var(--faint);border-radius:7px;background:var(--pale);color:var(--ink);font-size:1.5rem;line-height:1}
+.pile button:hover{border-color:var(--ink)}
+.pile button:focus-visible{outline:2px solid var(--orange);outline-offset:-3px}
+.pile-note{grid-column:1/-1;padding:6px 0 2px;color:var(--quiet);font-size:.75rem;line-height:1.35}

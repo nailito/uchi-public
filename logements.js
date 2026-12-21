@@ -300,7 +300,10 @@ window.UchiLogements = (() => {
       const {station,lines:served,entrance,entranceId} = best;
       return {minMinutes:best.minutes,maxMinutes,station,lines:served,entrance,entranceId,points:positions.length};
     }
-    return {lines, byName, nearest, stationsFor, walk, walkRange};
+    // Les trajets, lourds, peuvent arriver après l’ouverture de la carte.
+    const hasWalkingData = () => Boolean(walkingData);
+    const setWalkingData = data => { walkingData = data; };
+    return {lines, byName, nearest, stationsFor, walk, walkRange, hasWalkingData, setWalkingData};
   }
 
   function walkMatch(item, settings, metro) {
@@ -432,5 +435,16 @@ window.UchiLogements = (() => {
     return [...cells.values()].map(cell => ({items:cell.items, lat:cell.lat / cell.items.length, lon:cell.lon / cell.items.length}));
   }
 
-  return {number, money, mapped, types, familyOf, familyLabel, familyCounts, assemble, consultation, advert, ago, diffusion, ageInDays, ageNotes, wholeType, advertiserLabel, advertiserLine, needsSubscription, excludesMainHome, defaultConditions, applicationLabel, leaseLabel, conditionNotes, rent, priceLabel, rentLabel, budgetSplit, ownRoomSearch, rentBreakdown, rentDropLabel, roomLabel, districtOf, ordinal, location, distance, metroIndex, walkMatch, walkRangeLabel, streetNote, locationLabel, filter, sort, groups};
+  // Annonces placées exactement au même point, dans l’ordre reçu. Au zoom maximal, elles restent superposées.
+  function pile(items, item) {
+    if (!mapped(item)) return null;
+    const same = items.filter(other => other.lat === item.lat && other.lon === item.lon);
+    const index = same.findIndex(other => other.id === item.id);
+    if (same.length < 2 || index < 0) return null;
+    const note = same.every(other => other.exact) ? "Ces annonces donnent la même position précise." :
+      "Point approximatif : ces logements peuvent être à des adresses différentes.";
+    return {items:same,index,note,previous:same.at(index - 1),next:same[(index + 1) % same.length]};
+  }
+
+  return {number, money, mapped, types, familyOf, familyLabel, familyCounts, assemble, consultation, advert, ago, diffusion, ageInDays, ageNotes, wholeType, advertiserLabel, advertiserLine, needsSubscription, excludesMainHome, defaultConditions, applicationLabel, leaseLabel, conditionNotes, rent, priceLabel, rentLabel, budgetSplit, ownRoomSearch, rentBreakdown, rentDropLabel, roomLabel, districtOf, ordinal, location, distance, metroIndex, walkMatch, walkRangeLabel, streetNote, locationLabel, filter, sort, groups, pile};
 })();

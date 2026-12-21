@@ -215,6 +215,7 @@
     if (!data || !window.UchiIsoCities || !window.UchiProjection) throw new Error("Le fond pixel est incomplet.");
     const available = new Set(data.cells), loading = new Map(), recent = new Map();
     const gone = new WeakSet(), queue = [];
+    const overview = window.UchiChargement.differe("assets/paris-pixel/overview.js",() => data.overview);
     let theme = "daylight", scheduled = false;
 
     function remember(key,items) {
@@ -260,7 +261,8 @@
         tile.setAttribute("aria-hidden","true");
         tile.dataset.projection = window.UchiProjection.mode(coords.z);
         const keys = tile.dataset.projection === "iso" ? cellsFor(frameFor(coords),data,available) : [];
-        const work = keys.length ? Promise.all(keys.map(load)) : Promise.resolve(null);
+        const general = () => overview().then(items => [items]);
+        const work = keys.length ? Promise.all(keys.map(load)).then(chunks => [...chunks,data.tall || []]) : general();
         const complete = (collections,error) => enqueue(() => {
           if (gone.has(tile)) return;
           try {
@@ -269,8 +271,9 @@
             done(null,tile);
           } catch (renderError) { done(renderError,tile); }
         });
-        work.then(chunks => complete(chunks ? [...chunks,data.tall || []] : [data.overview]))
-          .catch(error => complete([data.overview],error));
+        // Sans le détail, la vue générale. Sans elle non plus, un fond uni et l’avertissement.
+        work.then(collections => complete(collections),
+          error => general().catch(() => []).then(collections => complete(collections,error)));
         return tile;
       },
       setTheme(value) {

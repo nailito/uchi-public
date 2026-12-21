@@ -11,6 +11,7 @@ function load(file) {
 }
 load("geographie.js");
 load("assets/paris-pixel/manifest.js");
+load("assets/paris-pixel/overview.js");
 const {UchiPixelData:data, GEO_PARIS:geo} = context.window;
 function cell(lon,lat) {
   const x = Math.floor((lon - data.origin[0]) * data.metres[0] / data.size);

@@ -38,6 +38,8 @@ The optional acquisition pipeline writes local snapshots. It tracks first and la
 
 The radius filter measures straight-line distance to a station point. Walking estimates use pedestrian-accessible ways and station entrances open for entry. A spatial index connects positions to nearby edges. SciPy computes shortest paths on a sparse graph. Duration assumes 4.5 km/h. For an approximate street location, the pipeline samples addresses along the street and reports a range. A threshold can therefore match every sampled position or just some of them.
 
+The list opens before the city drawing arrives, and walking routes load only when that filter is used. Listings published at exactly the same point can be browsed one by one, with a reminder when that point is approximate.
+
 An unconnected position has no estimate. The model omits platform access, waiting time and live closures. Street samples approximate a range and the source can mention a street other than the property's actual location. Listings can remain online after a rental is taken.
 
 ## Reproduce the analysis

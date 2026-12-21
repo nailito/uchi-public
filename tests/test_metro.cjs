@@ -200,3 +200,13 @@ test("une fiche sans voie connue est sans estimation", () => {
 test("sans seuil, une fourchette suffit", () => {
   assert.equal(H.filter([rue],{metroMode:"walk",lines:["1"],walkMinutes:""},walkingMetro).length,1);
 });
+
+test("les temps à pied reçus après l’ouverture donnent les mêmes résultats", () => {
+  const late = H.metroIndex(geo.stations);
+  assert.equal(late.hasWalkingData(),false);
+  assert.equal(late.walk(walkingPoint,[]),null);
+  late.setWalkingData(walkingData);
+  assert.equal(late.hasWalkingData(),true);
+  assert.deepEqual(late.walk(walkingPoint,[]),H.metroIndex(geo.stations,walkingData).walk(walkingPoint,[]));
+  assert.notEqual(late.walk(walkingPoint,[]),null);
+});

@@ -217,9 +217,11 @@ class Dataset:
             (cells_dir / f"{key}.js").write_text(
                 f'window.UchiPixelData.detail["{key}"]=' + compact(features) + ";\n", encoding="utf-8")
         manifest = dict(origin=[LON, LAT], metres=[MX, MY], extent=EXTENT, size=SIZE,
-                        cells=sorted(self.cells), detail={}, tall=self.tall, overview=self.overview,
+                        cells=sorted(self.cells), detail={}, tall=self.tall,
                         osmTimestamp=timestamp, counts=dict(self.counts))
         (dest / "manifest.js").write_text("window.UchiPixelData=" + compact(manifest) + ";\n", encoding="utf-8")
+        # La vue générale pèse plus de 1 Mo compressée : la carte la charge après la liste.
+        (dest / "overview.js").write_text("window.UchiPixelData.overview=" + compact(self.overview) + ";\n", encoding="utf-8")
 
 
 def main():

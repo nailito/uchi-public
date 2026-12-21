@@ -332,10 +332,12 @@
 !/assets/paris-pixel/cells/9_5.js
 !/assets/paris-pixel/cells/9_6.js
 !/assets/paris-pixel/manifest.js
+!/assets/paris-pixel/overview.js
 !/assets/suncalc-LICENSE.txt
 !/assets/suncalc.js
 !/build_demo.py
 !/carte.js
+!/chargement.js
 !/chercher.cjs
 !/conditions_annonce.py
 !/dates_diffusion.py
@@ -373,7 +375,9 @@
 !/tests/test_favoris_partages.cjs
 !/tests/test_fond_pixel.cjs
 !/tests/test_metro.cjs
+!/tests/test_ouverture.cjs
 !/tests/test_pieces.cjs
+!/tests/test_piles.cjs
 !/tests/test_projection.cjs
 !/tests/test_releves.cjs
 !/tests/test_selection_locale.cjs

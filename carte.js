@@ -16,7 +16,7 @@
     $("mobile-toggle").hidden = true;
     return;
   }
-  if (!relevesDisponibles.length || !geo || !window.L || !H || !window.UchiProjection) {
+  if (!relevesDisponibles.length || !geo || !window.L || !H || !window.UchiProjection || !window.UchiChargement) {
     $("result-count").textContent = "Carte indisponible";
     $("cards").textContent = "Vérifie que les fichiers de la carte se trouvent ensemble dans le dossier uchi.";
     return;
@@ -24,7 +24,9 @@
   const extraListings = Array.isArray(colocs?.listings) ? colocs.listings : [];
   const {listings,tracking,newIds,loaded:releves} = H.assemble(collections);
   const sourceVerification = window.UchiVerificationSource.create();
-  const metro = H.metroIndex(geo.stations,window.UchiMarcheMetroData);
+  const metro = H.metroIndex(geo.stations);
+  const loadWalking = window.UchiChargement.differe("assets/marche-metro.js",() => window.UchiMarcheMetroData);
+  let walkingPending = false, walkingFailed = false;
   const fmtDate = new Intl.DateTimeFormat("fr-FR", {day:"numeric", month:"long", year:"numeric"});
   const snapshot = catalogue.asOf && fmtDate.format(new Date(catalogue.asOf.slice(0,10) + "T12:00:00"));
   const iso = window.UchiProjection;
@@ -282,17 +284,59 @@
     },
     onClear() { addressMarker?.remove(); addressMarker = null; }
   });
+  function fiche(item) {
+    const content = popupContent(item);
+    content.append(pileBar(item));
+    content.className = "fiche-carte";
+    content.tabIndex = -1;
+    content.setAttribute("role","group");
+    content.setAttribute("aria-label","Fiche · " + label(item));
+    return content;
+  }
+  // Plusieurs annonces au même point : on passe de l’une à l’autre sans quitter la carte.
+  function pileBar(item) {
+    const pile = H.pile(shown,item);
+    if (!pile) return "";
+    const total = pile.items.length;
+    const step = (name,glyph,text,target) => {
+      const button = el("button","pile-" + name,glyph);
+      button.type = "button";
+      button.title = text;
+      button.setAttribute("aria-label",text + " (" + (pile.items.indexOf(target) + 1) + " sur " + total + ")");
+      button.addEventListener("click",() => browsePile(target,name));
+      // Le bouton quitte la page pendant le clic : sans cette marque, Leaflet croit à un clic sur la carte et ferme la fiche.
+      L.DomEvent.disableClickPropagation(button);
+      return button;
+    };
+    const bar = el("div","pile");
+    bar.append(step("previous","‹","Annonce précédente au même point",pile.previous),
+      el("strong",null,number(pile.index + 1) + " sur " + number(total) + " au même point"),
+      step("next","›","Annonce suivante au même point",pile.next),el("span","pile-note",pile.note));
+    return bar;
+  }
+  function browsePile(item, direction) {
+    chosen = item.id;
+    let listed = false;
+    for (const card of $("cards").children) {
+      const current = card.dataset.id === chosen;
+      card.classList.toggle("is-selected",current);
+      if (current) { listed = true; card.scrollIntoView({block:"nearest"}); }
+    }
+    const content = fiche(item);
+    popup.setContent(content);
+    content.parentElement.scrollTop = 0;
+    // En fermant, le clavier revient à cette annonce, ou à celle de départ si la liste ne l’affiche pas encore.
+    if (listed || popupOrigin.fromPin) popupOrigin = {...popupOrigin,id:item.id};
+    drawPins();
+    content.querySelector(".pile-" + direction)?.focus({preventScroll:true});
+  }
   function openItem(item, {fromPin = false,keyboard = false} = {}) {
     chosen = item.id;
     for (const card of $("cards").children) card.classList.toggle("is-selected",card.dataset.id === chosen);
     if (!H.mapped(item)) return;
     showMapOnPhone();
     map.setView([item.lat,item.lon], Math.max(item.exact ? 17 : 15,map.getZoom()), {animate:false});
-    const content = popupContent(item);
-    content.className = "fiche-carte";
-    content.tabIndex = -1;
-    content.setAttribute("role","group");
-    content.setAttribute("aria-label","Fiche · " + label(item));
+    const content = fiche(item);
     // Sur téléphone, la marge basse réserve la place du bouton « Voir la liste ».
     const bottom = onPhone.matches ? 72 : 22;
     popup = L.popup({maxWidth:280,autoPanPaddingTopLeft:[22,22],autoPanPaddingBottomRight:[22,bottom],
@@ -384,7 +428,9 @@
     if (unknownAreaCount) {
       lines.push(precisionLine("surface",plural(unknownAreaCount,"chambre écartée, sa surface n’est pas précisée.","chambres écartées, leur surface n’est pas précisée.")));
     }
-    if (walking) {
+    if (walking && !metro.hasWalkingData()) {
+      lines.push(actionLine("metro","Les temps à pied n’ont pas pu être chargés.",[["Réessayer",() => { walkingFailed = false; }]]));
+    } else if (walking) {
       const possible = shown.filter(item => H.walkMatch(item,state,metro).status === "possible").length;
       const text = plural(walkMissingCount,"annonce","annonces") + " sans estimation à pied pour ces critères" +
         (visibleZone ? " dans la zone visible" : "") +
@@ -479,6 +525,11 @@
         if (count === 1) { openItem(first,{fromPin:true,keyboard}); return; }
         map.closePopup(); chosen = null;
         activeGroup = new Set(group.items.map(x => x.id));
+        if (H.pile(group.items,first)?.items.length === count) {
+          pageSize = 35; renderList();
+          openItem(shown[0],{fromPin:true,keyboard});
+          return;
+        }
         const bounds = L.latLngBounds(group.items.map(x => [x.lat,x.lon]));
         if (bounds.getNorthEast().distanceTo(bounds.getSouthWest()) > 80 && zoom < 16) {
           iso.fit(map,iso.extent(group.items.map(x => [x.lat,x.lon])),55,Math.min(16,zoom + 2));
@@ -519,6 +570,20 @@
     $("zone-summary").firstElementChild.textContent = reviewZone ? "Dans la zone enregistrée" : "Dans la zone visible";
     $("zone-visible").setAttribute("aria-pressed",String(visibleZone));
   }
+  // Les trajets ne servent qu’au mode « À pied » : la liste précédente reste affichée pendant leur chargement.
+  function waitForWalking() {
+    if (metro.hasWalkingData() || walkingFailed) return false;
+    $("result-count").textContent = "Chargement des temps à pied…";
+    if (walkingPending) return true;
+    walkingPending = true;
+    loadWalking().then(metro.setWalkingData,() => { walkingFailed = true; }).then(() => {
+      walkingPending = false;
+      if (metroChoix.read().metroMode !== "walk") return;
+      cancelAnimationFrame(activeFrame);
+      render();
+    });
+    return true;
+  }
   function render(resetScroll = true) {
     activeFrame = 0;
     cancelAnimationFrame(zoneFrame);
@@ -548,6 +613,7 @@
       filter.classList.toggle("is-active",[...filter.querySelectorAll("input,select")]
         .some(control => control.type === "checkbox" ? control.checked && !control.closest("[hidden]") : control.value !== ""));
     }
+    if (walking && waitForWalking()) return;
     withoutWalk = []; hiddenWalk = [];
     matches = H.filter(listings,state,metro,personnel.hidden,item => withoutWalk.push(item),item => hiddenWalk.push(item));
     // Ce que chaque critère écarte, tous les autres restant appliqués.

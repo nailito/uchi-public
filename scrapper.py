@@ -32,6 +32,7 @@ import argparse
 from datetime import date, datetime
 import fcntl
 from html import unescape
+from http.client import HTTPException
 from http.cookiejar import CookieJar
 import json
 import math
@@ -43,7 +44,7 @@ import time
 from tempfile import NamedTemporaryFile
 from typing import NamedTuple
 import unicodedata
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import urljoin
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 from zoneinfo import ZoneInfo
@@ -450,11 +451,12 @@ class Session:
                     time.sleep(min(int(attente) if attente and attente.isdigit() else 2 ** essai, 30))
                     continue
                 raise Erreur(f"HTTP {erreur.code} sur {url}") from erreur
-            except URLError as erreur:
+            except (OSError, HTTPException) as erreur:
+                # URLError à la connexion, délai dépassé ou coupure pendant la lecture de la page.
                 if essai + 1 < essais:
                     time.sleep(2 ** essai)
                     continue
-                raise Erreur(f"Connexion impossible à {url} : {erreur.reason}") from erreur
+                raise Erreur(f"Connexion impossible à {url} : {getattr(erreur, 'reason', erreur)}") from erreur
         raise Erreur(f"Échec après {essais} essais sur {url}")
 
     def ouvrir(self):

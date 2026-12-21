@@ -92,11 +92,10 @@ window.UchiVerificationSource = (() => {
     const dialog = document.getElementById("source-check");
     const find = id => document.getElementById("source-check-" + id);
     const status = find("status"), help = find("help"), manual = find("manual");
-    const open = find("link"), info = find("info"), retry = find("retry"), upload = find("file");
+    const open = find("link"), info = find("info"), upload = find("file");
     const form = find("observation"), observationStatus = find("observation-status");
     const choice = form.elements.namedItem("observation"), clear = find("observation-clear");
-    const pending = new Set(), memory = new Map();
-    const automatic = false;
+    const memory = new Map();
     let active, editing;
 
     function read(key) {
@@ -157,21 +156,14 @@ window.UchiVerificationSource = (() => {
         if (widget.dataset.observedSource === source.key) setObservationLine(widget,observation);
       }
       if (active?.key !== source.key) return;
-      const checking = pending.has(source.key);
-      const {known, attempt} = read(verificationKey + source.key) || {};
+      const {known} = read(verificationKey + source.key) || {};
       status.hidden = editing;
-      status.textContent = checking ? source.publisher + " · vérification en cours…" : line;
+      status.textContent = line;
       setObservationLine(observationStatus,observation);
       form.hidden = !editing;
       clear.hidden = !observation;
-      retry.hidden = editing || !automatic;
-      retry.disabled = checking;
-      upload.disabled = checking;
-      help.textContent = !automatic
-        ? "Le contrôle automatique fonctionne quand Uchi est ouvert sur le Mac avec Uchi.app."
-        : !checking && attempt?.status === "impossible" ? "Le diffuseur n’a pas fourni de fiche vérifiable à Uchi." : "";
-      help.hidden = editing || !help.textContent;
-      manual.hidden = editing || checking || (automatic && attempt?.status !== "impossible");
+      help.hidden = true;
+      manual.hidden = editing;
       info.hidden = editing ? read(observationKey + source.key)?.status !== "displayed" : known?.status !== "displayed";
     }
 
@@ -191,25 +183,6 @@ window.UchiVerificationSource = (() => {
       render(source);
     }
 
-    async function check(source) {
-      if (pending.has(source.key)) return;
-      pending.add(source.key);
-      render(source);
-      let result = "impossible";
-      try {
-        const response = await fetch("/api/verifier-source",{
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({url:source.url}), signal:AbortSignal.timeout?.(15000)
-        });
-        if (response.ok) {
-          const page = await response.json();
-          result = classify(page.html,source,page.status);
-        }
-      } catch {}
-      pending.delete(source.key);
-      save(source,result);
-    }
-
     function show(source, observe) {
       active = source;
       editing = observe;
@@ -220,11 +193,9 @@ window.UchiVerificationSource = (() => {
       if (editing) choice.value = read(observationKey + source.key)?.status || "";
       dialog.showModal();
       render(source);
-      if (!editing && automatic) check(source);
     }
 
     find("close").onclick = () => dialog.close();
-    retry.onclick = () => check(active);
     form.onsubmit = event => {
       event.preventDefault();
       if (!editing || !Object.hasOwn(observationLabels,choice.value)) return;

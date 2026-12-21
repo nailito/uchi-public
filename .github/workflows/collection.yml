@@ -39,14 +39,21 @@ jobs:
       - name: Check the live map without saving data
         if: inputs.check_only
         run: python -B collection.py --check-only
-      - name: Build and save when private storage is configured
+      - name: Build and save the map
+        id: build
         if: inputs.check_only != true
         env:
           DATA_TOKEN: ${{ secrets.UCHI_DATA_TOKEN }}
+        run: python -B collection.py --output "$RUNNER_TEMP/map"
+      - name: Publish the map behind its password
+        if: inputs.check_only != true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT }}
+        run: python -B publish.py "$RUNNER_TEMP/map"
+      - name: Report a failed source
+        if: steps.build.outputs.incomplete == 'true'
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == schedule && -z "$DATA_TOKEN" ]]; then
-            echo "::warning::Temporary map only. Private snapshot not saved because UCHI_DATA_TOKEN is missing."
-            python -B collection.py --check-only
-          else
-            python -B collection.py
-          fi
+          echo "A source failed. Its previous listings were kept and the map was published. See Sources et données on the site."
+          exit 1

@@ -1,6 +1,9 @@
 import base64
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -42,12 +45,38 @@ class CollectionTest(unittest.TestCase):
         self.assertEqual(calls[-2].args[1]["parents"], ["parent"])
         self.assertEqual(calls[-1].args, ("/git/refs/heads/donnees", {"sha": "commit", "force": False}, "PATCH"))
 
-    def test_source_error_keeps_last_snapshot(self):
+    def build(self, returncode, store):
+        (self.root / "acces.mjs").write_text("gate")
+        store and setattr(store.restore, "return_value", ("parent", "tree"))
+        output = self.root / "output"
+        with patch("collection.subprocess.run", return_value=Mock(returncode=returncode)), \
+                redirect_stdout(StringIO()) as log:
+            return collection.build(self.root, store, output), output, log.getvalue()
+
+    def test_a_failed_source_still_saves_and_builds_the_other_one(self):
+        for returncode in (0, 1):
+            with self.subTest(returncode=returncode):
+                store = Mock()
+                complete, output, log = self.build(returncode, store)
+                self.assertEqual(complete, returncode == 0)
+                store.save.assert_called_once_with(self.root, "parent", "tree")
+                self.assertEqual((output / "_worker.js").read_text(), "gate")
+                self.assertIn("introuvable", (output / "404.html").read_text())
+                self.assertEqual((output / "catalogue.js").read_bytes(), (self.root / "catalogue.js").read_bytes())
+                self.assertNotIn("test", log)
+                shutil.rmtree(output)
+
+    def test_an_invalid_snapshot_is_neither_saved_nor_built(self):
         store = Mock()
-        with patch("collection.subprocess.run", return_value=Mock(returncode=1)):
-            with self.assertRaises(RuntimeError):
-                collection.build(self.root, store)
+        (self.root / "catalogue.js").write_text("window.CATALOGUE = {};")
+        with self.assertRaises(ValueError):
+            self.build(1, store)
         store.save.assert_not_called()
+        self.assertFalse((self.root / "output").exists())
+
+    def test_a_check_without_storage_stops_on_a_source_error(self):
+        with self.assertRaises(RuntimeError):
+            self.build(1, None)
 
     def test_demo_cannot_replace_real_data(self):
         with self.assertRaises(ValueError):

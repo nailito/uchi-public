@@ -65,12 +65,21 @@ The demo workflow runs tests and builds the synthetic demo on changes. Publishin
 
 [Data sources, third-party notices and licensing](NOTICE.md) · [Public file manifest](public-files.txt)
 
-## Daily integration build
+## Daily build and publication
 
-The separate **Build rental map** workflow runs on a standard Ubuntu runner in this public project at 06:43 Europe/Paris. It restores a private snapshot, refreshes the two authorised sources, builds the map and exercises both search profiles. Only counts and fixed status messages are printed. Neither live catalogues nor the built map are uploaded as public artifacts. A failed build leaves the previous snapshot in place. Serving a new version on a protected production site is a separate operation.
+The separate **Build rental map** workflow runs on a standard Ubuntu runner in this public project at 06:43 Europe/Paris. GitHub may start it several hours later. It restores a private snapshot, refreshes the two authorised sources, builds the map, exercises both search profiles, saves the snapshot and publishes the map to a password-protected Cloudflare Pages site. Only counts and fixed status messages are printed. Neither live catalogues nor the built map are uploaded as public artifacts.
 
-The scheduled job uses a main-only environment named `collection`. Its `UCHI_DATA_TOKEN` must be restricted to the owner's private `uchi` repository with Contents read/write access. The workflow updates four files in a fast-forward commit on the existing `donnees` branch. No credentials are passed to the collectors. Keep write access to this project restricted and review workflow and dependency changes before merging them. Pull requests run synthetic tests only.
+`publish.py` sends listings only after an anonymous request receives the password challenge, and checks again after sending. If the check fails, an empty page replaces the map. When one source fails, its previous listings are kept, the map is still published and the run is reported as failed.
 
-For an authorised one-off integration check, select **Temporary live build** in the manual workflow. This uses the recent room listings window, skips private storage and discards results after validation.
+The job uses a main-only environment named `collection` with four secrets:
 
-Until the secret is configured, scheduled builds run the same temporary check with a warning. A manual save request fails explicitly if the secret is missing. An invalid token never overwrites a previous snapshot.
+| Secret | Scope |
+| --- | --- |
+| `UCHI_DATA_TOKEN` | Fine-grained token limited to the owner's private `uchi` repository, Contents read/write |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare token limited to Account, Cloudflare Pages, Edit |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account identifier |
+| `CLOUDFLARE_PAGES_PROJECT` | Name of the existing Pages project |
+
+A missing secret fails the run. The data step stops before contacting any source. The workflow updates four files in a fast-forward commit on the existing `donnees` branch. No credentials are passed to the collectors, and each step receives only its own secrets. Keep write access to this project restricted and review workflow and dependency changes before merging them. Pull requests run synthetic tests only.
+
+For an authorised one-off integration check, select **Temporary live build** in the manual workflow. This uses the recent room listings window, skips private storage and publication, and discards results after validation.

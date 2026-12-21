@@ -382,5 +382,7 @@
 !/verification-source.js
 !/voies_paris.py
 !/collection.py
+!/publish.py
+!/tests/test_publish.py
 !/.github/workflows/collection.yml
 !/tests/test_collection.py

@@ -232,6 +232,59 @@ class ColocsTest(unittest.TestCase):
                 self.assertEqual(len(suivant["listings"]), 4)
                 self.assertEqual(suivant["tracking"]["unavailable"], {})
 
+    def test_relecture_complete_hebdomadaire_retire_les_disparues(self):
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as erreurs:
+            directory = Path(tmp)
+            chemin = directory / "catalogue-colocs.js"
+            maintenant = datetime.now(scrapper.PARIS)
+            a, b, c = result("a"), result("b"), result("c")
+
+            def stock(age_complet, *, date_connue=True):
+                complet = maintenant - timedelta(days=age_complet)
+                chemin.unlink(missing_ok=True)
+                scrapper.enregistrer(chemin, *collect(Session([a, b]), days=None), complet, reference_veille=True)
+                scrapper.enregistrer(chemin, *collect(Session([])), maintenant - timedelta(hours=12))
+                catalogue = scrapper.lire_catalogue(chemin)
+                self.assertEqual(catalogue["lastFullAt"], complet.isoformat())
+                if not date_connue:
+                    del catalogue["lastFullAt"]
+                    chemin.write_text(scrapper.PREFIXE + json.dumps(catalogue) + ";\n", encoding="utf-8")
+
+            def passage(*sessions):
+                with patch.object(scrapper, "Session", side_effect=sessions):
+                    actualiser.refresh_colocs(directory, scrapper.relever, veille=True)
+                catalogue = scrapper.lire_catalogue(chemin)
+                return {item["id"].split("/")[1] for item in catalogue["listings"]}, catalogue
+
+            # Moins de sept jours : fenêtre récente, rien n’est retiré.
+            stock(6)
+            recent = Session([c])
+            self.assertEqual(passage(recent)[0], {"a", "b", "c"})
+            self.assertTrue(all(jours for jours in recent.windows))
+
+            # Sept jours, y compris pour un catalogue enregistré avant l’ajout de cette date.
+            for date_connue in (True, False):
+                stock(7, date_connue=date_connue)
+                if not date_connue:
+                    catalogue = scrapper.lire_catalogue(chemin)
+                    self.assertNotIn("lastFullAt", catalogue)
+                complet, suivant = Session([a, c]), Session([])
+                lues, catalogue = passage(complet)
+                self.assertEqual(set(complet.windows), {None})
+                self.assertEqual(lues, {"a", "c"})
+                self.assertEqual(catalogue["tracking"]["unavailable"], {"lacartedescolocs/b": "absent"})
+                self.assertEqual(catalogue["tracking"]["newIds"], ["lacartedescolocs/c"])
+                self.assertEqual(catalogue["lastFullAt"], catalogue["observedAt"])
+                passage(suivant)
+                self.assertTrue(all(jours for jours in suivant.windows))
+
+            # Une relecture en échec garde les annonces, lit la fenêtre récente et reste à refaire.
+            stock(8)
+            lues, catalogue = passage(Session([a, c], error="c"), Session([c]))
+            self.assertEqual(lues, {"a", "b", "c"})
+            self.assertIn("reprendre au prochain passage", erreurs.getvalue())
+            self.assertEqual(passage(Session([a, c]))[0], {"a", "c"})
+
     def test_regle_de_prix_appliquee_au_catalogue_existant(self):
         nuit = {**result("nuit"), "cost_total_rent": 60, "description": "60 euros la nuit."}
         mois = {**result("mois"), "cost_total_rent": 600, "description": "600 € par mois. Caution 600 €."}

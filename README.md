@@ -32,7 +32,7 @@ The example results are ordered by monthly rent. Three of the four rooms cost at
 | Routing | OpenStreetMap walking graph and Île-de-France Mobilités entrances | Filter by walking time to a station or a set of lines |
 | Exploration | Leaflet, Canvas, a local address index and shared JavaScript filters | Move from a city overview to street detail, or query the same data in Node.js |
 
-The optional acquisition pipeline writes local snapshots. It tracks first and last observations, new listings and comparable rent reductions. Partial coverage is distinguished from confirmed removal. The demo builds its own examples independently of these files. Its dates and novelty flags are illustrative.
+The optional acquisition pipeline writes local snapshots. It tracks first and last observations, new listings and comparable rent reductions. Partial coverage is distinguished from confirmed removal. Room listings are fully reread every seven days to detect removals. Apartments that the aggregator has not seen at their publisher for 30 days are set aside by default and stay one click away. The demo builds its own examples independently of these files. Its dates and novelty flags are illustrative.
 
 ### Distance and uncertainty
 

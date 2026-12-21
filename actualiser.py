@@ -504,6 +504,20 @@ def refresh_walking(directory, path=None, listings=None, previous=None, colocati
         print(f"Temps de marche non recalculés. {error}", file=sys.stderr)
 
 
+# Seule une lecture complète permet de constater qu’une annonce a disparu.
+JOURS_ENTRE_RELECTURES = 7
+
+
+def relecture_due(catalogue, now):
+    """Motif d’une relecture complète de La Carte des Colocs, ou None."""
+    if catalogue.get("readingVersion") != scrapper.VERSION_LECTURE:
+        return "Nouvelle règle de lecture"
+    dernier = catalogue.get("lastFullAt") or catalogue.get("firstFullWatchAt")
+    if dernier and (now.date() - datetime.fromisoformat(dernier).date()).days >= JOURS_ENTRE_RELECTURES:
+        return "Contrôle hebdomadaire des annonces disparues"
+    return None
+
+
 def refresh_colocs(directory, loader, *, veille=False):
     destination = directory / "catalogue-colocs.js"
     started_at = datetime.now(scrapper.PARIS)
@@ -514,8 +528,9 @@ def refresh_colocs(directory, loader, *, veille=False):
         listings, coverage = loader(directory, previous, started_at, complet=True)
     else:
         listings = None
-        if previous and previous.get("readingVersion") != scrapper.VERSION_LECTURE:
-            print("Nouvelle règle de lecture : relecture complète de La Carte des Colocs…", flush=True)
+        motif = relecture_due(previous, started_at) if previous else None
+        if motif:
+            print(f"{motif} : relecture complète de La Carte des Colocs…", flush=True)
             try:
                 listings, coverage = loader(directory, previous, started_at, complet=True)
             except scrapper.Erreur as error:

@@ -36,7 +36,7 @@ window.UchiSelectionLocale = (() => {
       if (!["","30","90","180"].includes(raw.maxAge)) throw Error("Ancienneté maximale invalide.");
       result.maxAge = raw.maxAge;
     }
-    for (const key of ["paidAccess","leaseAccess"]) {
+    for (const key of ["paidAccess","leaseAccess","staleAccess"]) {
       if (raw[key] === undefined) continue;
       if (!["","only","all"].includes(raw[key])) throw Error("Choix sur les annonces écartées invalide.");
       result[key] = raw[key];

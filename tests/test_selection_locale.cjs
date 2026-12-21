@@ -19,7 +19,7 @@ function storage() {
   };
 }
 const criteria = {rooms:"2", budget:"1500", radius:"500", sort:"price", advertiserType:"particulier", lines:["1","14"],
-  newOnly:true, maxAge:"90", paidAccess:"only", leaseAccess:"all", visibleZone:true, view:{lat:48.859, lon:2.354, zoom:16}};
+  newOnly:true, maxAge:"90", paidAccess:"only", leaseAccess:"all", staleAccess:"all", visibleZone:true, view:{lat:48.859, lon:2.354, zoom:16}};
 // La date d’export change à chaque appel.
 const contenu = texte => ({...JSON.parse(texte),exportedAt:null});
 const listing = {id:"exemple-1", title:"Chambre", type:"colocation", priceScope:"room",

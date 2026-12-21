@@ -583,6 +583,7 @@ def fusionner(anterieur, nouvelles, stats, maintenant, *, reference_veille=False
             if stats["tout"] or listings[identifiant]["type"] in TYPES_CHAMBRES:
                 indisponibles.setdefault(identifiant, "absent")
                 del listings[identifiant]
+    dernier_complet = date_releve if stats["complet"] else (anterieur or {}).get("lastFullAt")
     a_jour = anterieur is None or stats["complet"] or anterieur.get("readingVersion") == VERSION_LECTURE
     return {
         "asOf": maintenant.date().isoformat(),
@@ -590,6 +591,7 @@ def fusionner(anterieur, nouvelles, stats, maintenant, *, reference_veille=False
         **({"readingVersion": VERSION_LECTURE} if a_jour else {}),
         "listingUrl": HOTE + VILLE,
         **({"firstFullWatchAt": premier_releve_veille} if premier_releve_veille else {}),
+        **({"lastFullAt": dernier_complet} if dernier_complet else {}),
         "coverage": stats,
         "listings": list(listings.values()),
         "tracking": {"firstSeen": premieres, "lastSeen": dernieres,

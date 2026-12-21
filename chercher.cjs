@@ -155,13 +155,14 @@ function chercher(racine, options) {
   }
   const tri = options.tri || criteres.sort || "recent";
   const trouvees = H.sort(H.filter(listings,reglages,metro,selection.masquees),tri,reglages);
-  const ecartees = cle => H.filter(listings,{...reglages,paidAccess:"",leaseAccess:"",[cle]:"only"},metro,selection.masquees).length;
+  const ecartees = cle => H.filter(listings,{...reglages,...H.defaultConditions,[cle]:"only"},metro,selection.masquees).length;
   const resultat = {
     recherche:nom,criteres,nouveautes:options.nouveautes || (criteres.newOnly ? "releve" : null),tri,
     releves:Object.fromEntries(Object.entries(loaded).map(([source,date]) => [source,new Date(date).toISOString()])),
     origine:releve.origine,total:trouvees.length,
     ecarteesParDefaut:{abonnementObligatoire:criteres.paidAccess ? 0 : ecartees("paidAccess"),
-      residencePrincipaleExclue:criteres.leaseAccess ? 0 : ecartees("leaseAccess")},
+      residencePrincipaleExclue:criteres.leaseAccess ? 0 : ecartees("leaseAccess"),
+      pasRevueParCasaneaDepuis30Jours:criteres.staleAccess ? 0 : ecartees("staleAccess")},
     avertissements,
     annonces:trouvees.slice(0,options.nombre).map(item => decrire(donnees,item,reglages,loaded,now)),
   };

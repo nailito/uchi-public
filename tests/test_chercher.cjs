@@ -51,6 +51,18 @@ test("le loyer d’un logement entier n’est jamais présenté comme un loyer p
   assert.match(annonce.aVerifier.join(" "),/Loyer par personne inconnu/);
 });
 
+test("les annonces que Casanea ne revoit plus sont écartées et comptées", t => {
+  const {lancer,exporter,selection} = preparer(t,[chambre("a",700),chambre("perimee",400,{sourceSeen:"2026-10-28",lastSeenAt:"2026-12-11T12:00:00Z"})]);
+  exporter({kind:"colocation"});
+  const defaut = lancer({selection});
+  assert.deepEqual(defaut.ids,["a"]);
+  assert.equal(defaut.ecarteesParDefaut.pasRevueParCasaneaDepuis30Jours,1);
+  exporter({kind:"colocation",staleAccess:"all"});
+  const tout = lancer({selection,tri:"price"});
+  assert.deepEqual(tout.ids,["perimee","a"]);
+  assert.equal(tout.ecarteesParDefaut.pasRevueParCasaneaDepuis30Jours,0);
+});
+
 test("sans résultat, la réponse nomme les critères qui bloquent", t => {
   const {lancer,exporter,selection} = preparer(t,[chambre("a",700,{postalCode:"75018"})]);
   exporter({kind:"colocation",budget:"300",district:"18"});

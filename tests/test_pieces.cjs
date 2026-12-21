@@ -125,6 +125,21 @@ test("un bail sans résidence principale est écarté, les cas à confirmer rest
   assert.equal(H.conditionNotes(annonces.at(-2)).length,0);
 });
 
+test("une annonce que Casanea ne revoit plus depuis 30 jours est écartée, avec retour possible", () => {
+  const releve = Date.parse("2026-12-12T21:04:00Z");
+  const annonces = [{id:"figaro",sourceSeen:"2026-10-28"},{id:"limite",sourceSeen:"2026-11-12"},{id:"veille",sourceSeen:"2026-11-13"},
+    {id:"jour",sourceSeen:"2026-12-12"},{id:"coloc",confirmed:"2026-10-01"},{id:"deux",sourceSeen:"2026-10-28",lease:{kind:"company",quote:"…"}}]
+    .map(item => ({type:"entier",lastObservedAt:releve,...item}));
+  const liste = settings => Array.from(H.filter(annonces,settings,null),item => item.id);
+  // Sans date de dernière vue chez le diffuseur, rien ne permet d’écarter l’annonce.
+  assert.deepEqual(liste({}),["veille","jour","coloc"]);
+  assert.deepEqual(liste({staleAccess:"only"}),["figaro","limite","deux"]);
+  assert.deepEqual(liste({staleAccess:"all"}),["figaro","limite","veille","jour","coloc"]);
+  assert.equal(liste({staleAccess:"all",leaseAccess:"all"}).length,annonces.length);
+  // L’écart se mesure au relevé : un site resté sans mise à jour n’écarte pas tout son catalogue.
+  assert.deepEqual(liste({now:Date.parse("2027-03-01T12:00:00Z")}),["veille","jour","coloc"]);
+});
+
 test("chaque type de logement a une famille et un libellé, même inconnu", () => {
   const famille = type => [H.familyOf({type}),H.familyLabel({type})].join(" : ");
   assert.equal(famille("entier"),"entier : Logement entier");

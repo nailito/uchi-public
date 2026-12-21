@@ -96,11 +96,11 @@
   let reviewName = null, reviewZone = null, reviewCriteria = null;
   let filtered = [], shown = [], activeGroup = null, chosen = null, pageSize = 35, source = "";
   let activeStations = null, activeFrame = 0;
-  // Motifs écartés par défaut. « only » les montre seuls, « all » les mêle aux autres annonces.
-  const conditions = {paidAccess:"",leaseAccess:""};
+  const conditions = {...H.defaultConditions};
   const conditionReasons = {
     paidAccess:"le texte dit qu’un abonnement est nécessaire pour candidater",
     leaseAccess:"le bail exclut la résidence principale",
+    staleAccess:"Casanea n’a plus revu l’annonce chez son diffuseur depuis au moins 30 jours",
   };
   const counts = new Map();
   for (const item of listings) counts.set(item.source,(counts.get(item.source) || 0) + 1);
@@ -556,7 +556,7 @@
     unknownArea = ownRoom && state.area !== "" ?
       H.filter(listings,{...state,area:""},metro,personnel.hidden).filter(item => item.privateArea == null) : [];
     for (const key in conditions) {
-      setAside[key] = H.filter(listings,{...state,paidAccess:"",leaseAccess:"",[key]:"only"},metro,personnel.hidden);
+      setAside[key] = H.filter(listings,{...state,...H.defaultConditions,[key]:"only"},metro,personnel.hidden);
     }
     refreshZone();
     for (const {d,shape} of boundaries) {
@@ -723,7 +723,7 @@
   about.append(el("p",null,"Le budget compare le total charges comprises indiqué ou reconstitué à partir du loyer hors charges et des charges mensuelles. Si le total reste inconnu, le filtre utilise le montant publié. Un tarif à la nuit, à la semaine ou pour un séjour, comme un montant dont la périodicité est à vérifier, reste consultable mais sort du filtre de budget et du classement par prix. Avec un plafond, la case « Charges comprises confirmées » retient uniquement les totaux établis pour le logement entier ou la part individuelle proposée."));
   about.append(el("p",null,"Les annonces dont le texte dit qu’un abonnement est nécessaire pour candidater sont écartées par défaut. La liste indique leur nombre et permet de les revoir. Quand un service payant est cité sans être dit obligatoire, l’annonce reste visible avec sa phrase."));
   about.append(el("p",null,"Les annonces dont le texte réserve le bail à une résidence secondaire ou à une société sont aussi écartées par défaut, avec le même retour possible. Un bail mobilité, une mention isolée du Code civil ou un barème d’honoraires restent visibles et signalés."));
-  about.append(el("p",null,"« Diffusée » reprend la date du diffuseur, « Remontée » une date plus récente que la première connue. « Vue par Uchi » signifie que l’annonce figurait dans le dernier relevé, pas que le logement est libre. Casanea indique aussi quand elle a revu l’annonce chez le diffuseur ; un écart de plus de trois jours est signalé. Une annonce ancienne n’est jamais écartée sans ton choix."));
+  about.append(el("p",null,"« Diffusée » reprend la date du diffuseur, « Remontée » une date plus récente que la première connue. « Vue par Uchi » signifie que l’annonce figurait dans le dernier relevé, pas que le logement est libre. Casanea indique aussi quand elle a revu l’annonce chez le diffuseur ; un écart de plus de trois jours est signalé. À partir de 30 jours, l’annonce est écartée par défaut : la liste indique leur nombre et permet de les revoir. L’âge de diffusion, lui, n’écarte rien sans ton choix."));
   about.append(el("p",null,"Pour une chambre en colocation ou chez l’habitant, le filtre de surface porte sur la chambre seule. Pour les autres recherches, il utilise la valeur publiée. La case « Surface privative » utilise la surface de la chambre quand elle est précisée, ou celle du logement pour une location entière."));
   about.append(el("p",null,"Le filtre « Pièces » utilise le nombre de pièces indiqué dans l’annonce. Pour une colocation, le catalogue ne précise pas toujours si ce chiffre décrit le logement entier ou la partie proposée. Les annonces sans nombre indiqué restent visibles avec « Toutes »."));
   const precise = listings.filter(item => item.exact && H.mapped(item)).length;

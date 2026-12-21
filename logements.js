@@ -115,9 +115,18 @@ window.UchiLogements = (() => {
     return [[applicationLabel(item),item.application],[leaseLabel(item),item.lease]]
       .filter(([label]) => label).map(([label,{quote}]) => ({label,quote}));
   }
+  // Mesuré au jour du relevé, et non à aujourd’hui : un catalogue ancien n’est pas écarté en bloc.
+  const UNSEEN_AFTER_DAYS = 30;
+  const noLongerSeen = item => {
+    const seen = dayOf(item.lastObservedAt), sourceSeen = validDay(item.sourceSeen);
+    return Boolean(seen && sourceSeen && daysBetween(sourceSeen,seen) >= UNSEEN_AFTER_DAYS);
+  };
+  // Motifs écartés par défaut. « only » les montre seuls, « all » les mêle aux autres annonces.
+  const defaultConditions = Object.freeze({paidAccess:"",leaseAccess:"",staleAccess:""});
   // Revoir un motif montre toutes ses annonces, même celles qu’un autre motif écarte aussi.
   function conditionsAllow(item, settings) {
-    const reasons = [[needsSubscription(item),settings.paidAccess],[excludesMainHome(item),settings.leaseAccess]];
+    const reasons = [[needsSubscription(item),settings.paidAccess],[excludesMainHome(item),settings.leaseAccess],
+      [noLongerSeen(item),settings.staleAccess]];
     if (reasons.some(([,choice]) => choice === "only")) return reasons.some(([met,choice]) => met && choice === "only");
     return reasons.every(([met,choice]) => !met || choice === "all");
   }
@@ -423,5 +432,5 @@ window.UchiLogements = (() => {
     return [...cells.values()].map(cell => ({items:cell.items, lat:cell.lat / cell.items.length, lon:cell.lon / cell.items.length}));
   }
 
-  return {number, money, mapped, types, familyOf, familyLabel, familyCounts, assemble, consultation, advert, ago, diffusion, ageInDays, ageNotes, wholeType, advertiserLabel, advertiserLine, needsSubscription, excludesMainHome, applicationLabel, leaseLabel, conditionNotes, rent, priceLabel, rentLabel, budgetSplit, ownRoomSearch, rentBreakdown, rentDropLabel, roomLabel, districtOf, ordinal, location, distance, metroIndex, walkMatch, walkRangeLabel, streetNote, locationLabel, filter, sort, groups};
+  return {number, money, mapped, types, familyOf, familyLabel, familyCounts, assemble, consultation, advert, ago, diffusion, ageInDays, ageNotes, wholeType, advertiserLabel, advertiserLine, needsSubscription, excludesMainHome, defaultConditions, applicationLabel, leaseLabel, conditionNotes, rent, priceLabel, rentLabel, budgetSplit, ownRoomSearch, rentBreakdown, rentDropLabel, roomLabel, districtOf, ordinal, location, distance, metroIndex, walkMatch, walkRangeLabel, streetNote, locationLabel, filter, sort, groups};
 })();

@@ -20,6 +20,9 @@ FILES = {
     "suivi-releves.js": "UchiSuiviReleves",
 }
 BRANCH = "donnees"
+# Search profile kept in private storage, read here and never written back.
+PROFILE = "profil.json"
+EXPORT = "ia"
 NOT_FOUND = "<!doctype html><meta charset=utf-8><title>Uchi</title><p>Page introuvable.</p>\n"
 
 
@@ -29,6 +32,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Store:
+    exported = frozenset()
+
     def __init__(self, token):
         self.token = token
         self.client = build_opener(NoRedirect())
@@ -57,21 +62,38 @@ class Store:
             raw = base64.b64decode(blob["content"])
             decode(raw, name)
             (root / name).write_bytes(raw)
+        if PROFILE in files:
+            (root / PROFILE).write_bytes(base64.b64decode(self.request("/git/blobs/" + files[PROFILE])["content"]))
+        self.exported = {path for path in files if path.startswith(EXPORT + "/")}
         return parent, tree
 
     def save(self, root, parent, tree):
+        """Commit the snapshot and its export together. False when the export had to be left out."""
         changes = []
         for name in FILES:
             raw = (root / name).read_bytes()
             decode(raw, name)
             blob = self.request("/git/blobs", {"content": base64.b64encode(raw).decode(), "encoding": "base64"})
             changes.append(dict(path=name, mode="100644", type="blob", sha=blob["sha"]))
-        updated = self.request("/git/trees", {"base_tree": tree, "tree": changes})
+        pages = {path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+                 for path in sorted((root / EXPORT).rglob("*")) if path.is_file()}
+        export = [dict(path=name, mode="100644", type="blob", content=text) for name, text in pages.items()]
+        if pages:
+            export += [dict(path=name, mode="100644", type="blob", sha=None) for name in sorted(self.exported - pages.keys())]
+        complete = True
+        try:
+            updated = self.request("/git/trees", {"base_tree": tree, "tree": changes + export})
+        except Exception:
+            if not export:
+                raise
+            complete = False
+            updated = self.request("/git/trees", {"base_tree": tree, "tree": changes})
         if updated["sha"] == tree:
-            return
+            return complete
         commit = self.request("/git/commits", {"tree": updated["sha"], "parents": [parent],
                                                "message": "Update protected map inputs"})
         self.request("/git/refs/heads/" + BRANCH, {"sha": commit["sha"], "force": False}, "PATCH")
+        return complete
 
 
 def decode(raw, name):
@@ -89,6 +111,26 @@ def decode(raw, name):
     if name.startswith("assets/") and not data.get("routes"):
         raise ValueError("Empty routing table")
     return data
+
+
+def for_site(raw, name, data):
+    """Text details only serve the export: without them the map stays light to open."""
+    if not name.startswith("catalogue") or not any("details" in item for item in data["listings"]):
+        return raw
+    listings = [{key: value for key, value in item.items() if key != "details"} for item in data["listings"]]
+    return ("window." + FILES[name] + " = " + json.dumps({**data, "listings": listings}, ensure_ascii=False,
+                                                          separators=(",", ":")) + ";\n").encode()
+
+
+def export(root, env):
+    """Small JSON pages for a remote assistant. A failure never blocks the snapshot or the map."""
+    try:
+        subprocess.run(["node", "exporter_ia.cjs", "--catalogue", str(root), "--sortie", str(root / EXPORT),
+                        "--profil", str(root / PROFILE)],
+                       cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        shutil.rmtree(root / EXPORT, ignore_errors=True)
+        print("::warning::The assistant export failed. The previous one was kept.")
 
 
 def build(root, store, output=None):
@@ -111,7 +153,7 @@ def build(root, store, output=None):
             data = decode(raw, name)
             if name.startswith("catalogue"):
                 print(name, len(data["listings"]), flush=True)
-            (site / name).write_bytes(raw)
+            (site / name).write_bytes(for_site(raw, name, data))
         (site / "_worker.js").write_bytes((root / "acces.mjs").read_bytes())
         (site / "404.html").write_text(NOT_FOUND, encoding="utf-8")
         for profile in ("Appartement", "Coloc"):
@@ -120,7 +162,9 @@ def build(root, store, output=None):
         if output:
             shutil.copytree(site, output)
     if store:
-        store.save(root, *state)
+        export(root, env)
+        if not store.save(root, *state):
+            print("::warning::The assistant export was rejected. The previous one was kept.")
         print("Private snapshot saved", flush=True)
     else:
         print("Temporary build only. No private write.")

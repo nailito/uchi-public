@@ -23,6 +23,7 @@
 !/adresse-ui.js
 !/adresse.css
 !/adresses.js
+!/IA_DISTANTE.md
 !/ambiance.js
 !/assets/adresses-paris-PROVENANCE.md
 !/assets/adresses-paris.js
@@ -341,7 +342,9 @@
 !/chercher.cjs
 !/conditions_annonce.py
 !/dates_diffusion.py
+!/details_annonce.py
 !/examples/routes.js
+!/exporter_ia.cjs
 !/extraction_logement.py
 !/geographie.js
 !/index.html
@@ -371,6 +374,8 @@
 !/tests/test_conditions_annonce.py
 !/tests/test_dates_diffusion.py
 !/tests/test_demo.py
+!/tests/test_details_annonce.py
+!/tests/test_exporter_ia.cjs
 !/tests/test_extraction_logement.py
 !/tests/test_favoris_partages.cjs
 !/tests/test_fond_pixel.cjs

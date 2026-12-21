@@ -1,7 +1,8 @@
 """Conditions de candidature et de bail attestées par une phrase de l’annonce."""
 
 import re
-import unicodedata
+
+from details_annonce import note_details, pattern, readable
 
 # Une phrase s’arrête à sa ponctuation, pas au point d’un montant comme « 19.90 € ».
 WORDS = r"(?:[^.!?\n]|\.(?=\d))"
@@ -35,11 +36,6 @@ PAID_SERVICE = re.compile(
 PAID_PLATFORM = re.compile(rf"{WORDS}{{0,220}}\ball[oô][ -]?appart\b{WORDS}{{0,220}}[.!?]?", re.I)
 
 
-def readable(text):
-    text = re.sub(r"<[^>]+>", " ", unicodedata.normalize("NFC", text or "")).replace("’", "'")
-    return re.sub(r"[^\S\n]+", " ", text)
-
-
 def quote(text):
     text = " ".join(text.split())
     return text if len(text) <= 240 else text[:239].rsplit(" ", 1)[0] + "…"
@@ -49,6 +45,7 @@ def note_conditions(item, title, body):
     for field, condition in (("application", application_access(title, body)), ("lease", lease_condition(title, body))):
         if condition:
             item[field] = condition
+    note_details(item, title, body)
 
 
 def application_access(title, body):
@@ -65,10 +62,6 @@ def application_access(title, body):
             return {"access": access, "quote": quote(sentence)}
     service = PAID_SERVICE.search(text) or PAID_PLATFORM.search(text)
     return {"access": "paid", "quote": quote(service[0])} if service else None
-
-
-def pattern(text):
-    return re.compile(text, re.I)
 
 
 SECONDARY = pattern(r"r[ée]sidences? secondaires?|pied[- ]?[àa][- ]?terre|logement secondaire|secondary residence")

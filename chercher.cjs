@@ -199,4 +199,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = {chercher,options};
+module.exports = {chercher,options,charger,decrire,lireDossier};

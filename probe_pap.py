@@ -1,4 +1,6 @@
-"""Sonde d'étude PAP, locations résidentielles à Paris. Au plus quatre requêtes publiques.
+"""Sonde d'étude PAP, locations résidentielles à Paris. Au plus trois requêtes publiques.
+
+Variante temporaire du second essai : liste générale des locations, mesures limitées au résidentiel.
 
 probe() rend {'total': int|None, 'rows': [dict], 'metrics': {clé fixe: int}}. Rien n'est écrit ni affiché.
 """
@@ -11,19 +13,20 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 HOST = "www.pap.fr"
-LIST = "https://www.pap.fr/annonce/locations-appartement-paris-75-g439"
+LIST = "https://www.pap.fr/annonce/locations-paris-75-g439"
 LIST_NEXT = LIST + "-2"
-MAX_REQUESTS = 4
+MAX_REQUESTS = 3
 PAUSE = 4.5
 MAX_BYTES = 5_000_000
 METRIC_KEYS = ("requests", "responses_ok", "redirects", "redirects_refused", "http_403", "http_404",
                "http_429", "http_other", "network_errors", "challenge_pages", "parse_errors",
                "stopped_early", "cards", "details_attempted", "details_parsed", "bytes_read",
-               "list_status", "last_status", "rent_cc")
+               "list_status", "last_status", "rent_cc",
+               "http_503", "dropped_nonresidential")
 AD_PATH = re.compile(r"^/annonces/([a-z0-9-]*?)-?r(\d{6,})$")
 MONTHS = {m: i for i, m in enumerate(("janvier février mars avril mai juin juillet août "
                                        "septembre octobre novembre décembre").split(), 1)}
-KINDS = ("appartement", "studio", "chambre", "colocation", "maison", "loft", "duplex")
+KINDS = ("appartement", "studio", "chambre", "colocation", "maison", "loft", "duplex", "triplex")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -250,9 +253,9 @@ def _get(url, metrics):
                 metrics["redirects"] += 1
                 url = urlunsplit(target)
                 continue
-            key = f"http_{status}" if status in (403, 404, 429) else "http_other"
+            key = f"http_{status}" if status in (403, 404, 429, 503) else "http_other"
             metrics[key] += 1
-            if status in (403, 429):
+            if status in (403, 429, 503):
                 raise _Stop
             return None
         except (OSError, ValueError):
@@ -272,7 +275,8 @@ def _get(url, metrics):
 
 def probe():
     metrics = dict.fromkeys(METRIC_KEYS, 0)
-    total, rows = None, {}
+    # Le total de la liste générale compte aussi parkings et locaux : il reste inconnu.
+    rows, dropped = {}, set()
     try:
         for url in (LIST, LIST_NEXT):
             html = _get(url, metrics)
@@ -281,18 +285,20 @@ def probe():
             if html is None:
                 break
             try:
-                found_total, found = parse_list(html)
+                _, found = parse_list(html)
             except Exception:
                 metrics["parse_errors"] += 1
                 break
-            total = total if total is not None else found_total
             for row in found:
-                rows.setdefault(row["url"], row)
+                if row["kind"]:
+                    rows.setdefault(row["url"], row)
+                else:
+                    dropped.add(row["url"])
             if not found:
                 break
         metrics["cards"] = len(rows)
         for url in list(rows):
-            if metrics["requests"] >= MAX_REQUESTS or metrics["details_attempted"] >= 2:
+            if metrics["requests"] >= MAX_REQUESTS or metrics["details_attempted"] >= 1:
                 break
             metrics["details_attempted"] += 1
             html = _get(url, metrics)
@@ -314,5 +320,6 @@ def probe():
         metrics["stopped_early"] = 1
         metrics["list_status"] = metrics["list_status"] or metrics["last_status"]
     metrics["cards"] = len(rows)
+    metrics["dropped_nonresidential"] = len(dropped)
     metrics["rent_cc"] = sum(row.pop("_cc") for row in rows.values())
-    return {"total": total, "rows": list(rows.values()), "metrics": metrics}
+    return {"total": None, "rows": list(rows.values()), "metrics": metrics}

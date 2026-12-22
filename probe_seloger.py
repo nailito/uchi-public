@@ -16,8 +16,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 HOSTS = ("www.seloger.com", "seloger.com")
 BASE = "https://www.seloger.com"
-# Appartements à louer à Paris, adresse relevée dans un index web.
-LIST_URL = BASE + "/recherche/location/appartement/ile-de-france/paris-75000/ad08fr31096"
+# TEMPORAIRE, seconde mesure : studios à louer à Paris.
+LIST_URL = BASE + "/recherche/location/appartement/piece-1/ile-de-france/paris-75000/ad08fr31096"
 MAX_REQUESTS = 4
 DELAY = 4.5
 TIMEOUT = 25

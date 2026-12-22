@@ -12,7 +12,7 @@ const ANNONCES_MAX = 50;
 const RESUMES_MAX = 200;
 const OCTETS_MAX = 100_000;
 const NOUVEAUTES_HEURES = 72;
-const NOMS = {casanea:"Casanea",colocs:"La Carte des Colocs",gensdeconfiance:"Gens de Confiance",leboncoin:"Leboncoin",seloger:"SeLoger"};
+const NOMS = {casanea:"Casanea",colocs:"La Carte des Colocs",gensdeconfiance:"Gens de Confiance",leboncoin:"Leboncoin"};
 const ECARTEES = {abonnementObligatoire:"paidAccess",residencePrincipaleExclue:"leaseAccess",pasRevueParCasaneaDepuis30Jours:"staleAccess"};
 const COORDONNEES = /\S+@\S+|(?!\d{2}\/\d{2}\/\d{4})(?:\(?\+33\)?|\(33\)|\b0033|(?<![\d\/])\b0|\b[Zz][ée]ro)\s?\(?0?\)?\s?[1-9](?:[\s./-]{0,3}\d{2}){4}\b/g;
 const masquer = texte => texte == null ? null : texte.replace(COORDONNEES,"[coordonnée retirée]");
